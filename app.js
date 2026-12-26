@@ -382,6 +382,9 @@
     var inFlight = false;
     var timer = null, tick = null;
     var nextAt = 0, lastOk = null, lastErr = null, fails = 0;
+    // 「今すぐ更新」の連打対策。閲覧と得点の送信は同時処理の枠（約30件）を共有するため、押せる間隔をあけ、一斉に押されても通信の開始をばらす
+    var MANUAL_GAP = 15000, MANUAL_SPREAD = 3000;
+    var lastTry = 0, waiting = false;
     var root;
 
     function neededKeys() {
@@ -399,7 +402,7 @@
 
     function refresh(manual) {
       if (inFlight) return Promise.resolve();
-      inFlight = true;
+      inFlight = true; waiting = false; lastTry = Date.now();
       renderStatus();
       var keys = neededKeys();
       var allFresh = version && keys.every(function (k) { return storeVer[k] === version; });
@@ -428,6 +431,16 @@
         renderStatus();
       });
     }
+    /** 「今すぐ更新」：前回の通信から15秒たつまでは通信せず、残り時間を知らせる */
+    function manualRefresh() {
+      if (inFlight || waiting) return;
+      var left = MANUAL_GAP - (Date.now() - lastTry);
+      if (left > 0) { toast('あと' + Math.ceil(left / 1000) + '秒で更新できます', '', 1600); return; }
+      waiting = true;
+      clearTimeout(timer); nextAt = 0;
+      timer = setTimeout(function () { refresh(true); }, Math.random() * MANUAL_SPREAD);
+      renderStatus();
+    }
     function hasView() { return !!version && neededKeys().every(function (k) { return storeVer[k] === version; }); }
 
     function schedule() {
@@ -441,7 +454,7 @@
     }
 
     function onVis() {
-      if (document.hidden) { clearTimeout(timer); nextAt = 0; renderStatus(); }
+      if (document.hidden) { clearTimeout(timer); nextAt = 0; waiting = false; renderStatus(); }
       else {
         // 復帰時：前回取得から一定時間経過していれば即更新
         var base = ((state.meta && state.meta.liveInterval) || 60) * 1000;
@@ -453,13 +466,13 @@
       var el = $('#live-status', root);
       if (!el) return;
       var sec = nextAt ? Math.max(0, Math.round((nextAt - Date.now()) / 1000)) : null;
-      var dot = lastErr ? 'err' : document.hidden || !nextAt ? 'paused' : '';
+      var dot = lastErr ? 'err' : document.hidden || (!nextAt && !waiting) ? 'paused' : '';
       el.innerHTML = '<span class="dot ' + dot + '"></span>' +
         (lastErr ? '<span>' + (lastOk ? '<b class="lv-n">' + fmtTime(lastOk).slice(0, 5) + '</b> 時点の結果。' : '混み合っています。') + '自動でつなぎ直します</span>'
           : '<span>' + (lastOk ? '<b class="lv-n">' + fmtTime(lastOk).slice(0, 5) + '</b> 時点' : '読み込み中') + '</span>' +
-            (sec !== null && !inFlight ? '<span class="lv-sub"><span class="lv-n">' + sec + '</span>秒後に自動更新</span>' : inFlight && lastOk ? '<span class="lv-sub">更新中</span>' : ''));
+            (sec !== null && !inFlight && !waiting ? '<span class="lv-sub"><span class="lv-n">' + sec + '</span>秒後に自動更新</span>' : (inFlight || waiting) && lastOk ? '<span class="lv-sub">更新中</span>' : ''));
       var b = $('#live-refresh', root);
-      if (b) b.disabled = inFlight;
+      if (b) b.disabled = inFlight || waiting;
     }
 
     /** 大会名・開催日・男女の実施の有無（集計が届くたびに更新） */
@@ -511,7 +524,7 @@
         '  <div id="live-body" class="lv-list"><div class="empty">読み込み中</div></div>' +
         '</div>';
       $('#live-q', el).value = view.q || '';
-      $('#live-refresh', el).onclick = function () { refresh(true); };
+      $('#live-refresh', el).onclick = manualRefresh;
       $('#live-tab', el).onclick = function (e) { var v = e.target.dataset.v; if (v) { view.tab = v; saveView(); syncControls(); ensureData(); } };
       $('#live-gender', el).onclick = function (e) { var b = e.target.closest('button'), v = b && !b.disabled && b.dataset.v; if (v && v !== view.gender) { view.gender = v; view.event = ''; saveView(); syncControls(); ensureData(); } };
       $('#live-events', el).onclick = function (e) { var v = e.target.dataset.v; if (v) { view.event = v; saveView(); syncControls(); ensureData(); } };
@@ -522,7 +535,7 @@
       head();
       syncControls();
       refresh(false);
-      cleanup = function () { clearTimeout(timer); clearInterval(tick); document.removeEventListener('visibilitychange', onVis); News.stop(); };
+      cleanup = function () { clearTimeout(timer); waiting = false; clearInterval(tick); document.removeEventListener('visibilitychange', onVis); News.stop(); };
     }
 
     function saveView() { lsSet(LS.live, view); }
