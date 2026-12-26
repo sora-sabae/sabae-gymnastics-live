@@ -1,4 +1,4 @@
-/* GymScore Pro - フロントエンド（速報 / 班別入力 / 帳票PDF / 管理） */
+/* SGL（SABAE Gymnastics Live） - フロントエンド（速報 / 班別入力 / 帳票PDF / 管理） */
 (function () {
   'use strict';
 
@@ -355,13 +355,18 @@
     state.digits = meta.digits;
     Live.head();
     $('#hdr-comp').textContent = (meta.compName || '') + ' ・ ' + meta.ruleLabel + (meta.compDate ? ' ・ ' + meta.compDate : '');
-    document.title = (meta.compName || 'GymScore Pro') + ' | GymScore Pro';
+    document.title = (meta.compName || 'SABAE Gymnastics Live') + ' | SGL';
   }
 
-  function loadMeta() {
+  function loadMeta(tries) {
     return Api.get({ action: 'live', keys: 'meta' }).then(function (r) {
-      if (r.ok) applyMeta(r.data ? r.data.meta : r.meta);
+      if (!r.ok) throw new Error(r.error || '取得失敗');
+      applyMeta(r.data ? r.data.meta : r.meta);
       return state.meta;
+    }).catch(function (e) {
+      // 混雑時は間隔をあけて取り直す
+      if (!(tries > 1)) throw e;
+      return sleep(1500 + Math.random() * 3000).then(function () { return loadMeta(tries - 1); });
     });
   }
 
@@ -375,7 +380,7 @@
     var version = null;
     var inFlight = false;
     var timer = null, tick = null;
-    var nextAt = 0, lastOk = null, lastErr = null;
+    var nextAt = 0, lastOk = null, lastErr = null, fails = 0;
     var root;
 
     function neededKeys() {
@@ -401,7 +406,7 @@
       if (allFresh) q.since = version;
       return Api.get(q).then(function (r) {
         if (!r.ok) throw new Error(r.error || '取得失敗');
-        lastOk = new Date(); lastErr = null;
+        lastOk = new Date(); lastErr = null; fails = 0;
         if (r.notModified) { applyMeta(r.meta); return; }
         var meta = r.data.meta;
         applyMeta(meta);
@@ -410,7 +415,7 @@
         if (hasView()) renderBody();
         if (manual) toast('最新の速報に更新しました', 'ok', 1600);
       }).catch(function (e) {
-        lastErr = e.message;
+        lastErr = e.message; fails++;
         if (manual) toast('更新失敗: ' + e.message, 'err');
       }).then(function () {
         inFlight = false;
@@ -425,8 +430,9 @@
     function schedule() {
       clearTimeout(timer);
       if (document.hidden) { nextAt = 0; return; }
-      var base = ((state.meta && state.meta.liveInterval) || 45) * 1000;
-      var wait = lastErr ? Math.min(base, 20000) : base + Math.floor(Math.random() * 5000); // ゆらぎで同時アクセスを分散
+      var base = ((state.meta && state.meta.liveInterval) || 60) * 1000;
+      // 失敗時は 3〜6秒 → 6〜12秒 → … と間隔をあけ（最長で通常の間隔）、普段も間隔をばらして一斉アクセスを避ける
+      var wait = lastErr ? Math.min(base, 3000 * Math.pow(2, Math.min(fails, 6) - 1) * (1 + Math.random())) : base * (1 + Math.random() * 0.2);
       nextAt = Date.now() + wait;
       timer = setTimeout(function () { refresh(false); }, wait);
     }
@@ -435,7 +441,7 @@
       if (document.hidden) { clearTimeout(timer); nextAt = 0; renderStatus(); }
       else {
         // 復帰時：前回取得から一定時間経過していれば即更新
-        var base = ((state.meta && state.meta.liveInterval) || 45) * 1000;
+        var base = ((state.meta && state.meta.liveInterval) || 60) * 1000;
         if (!lastOk || Date.now() - lastOk.getTime() > base / 2) refresh(false); else schedule();
       }
     }
@@ -446,7 +452,7 @@
       var sec = nextAt ? Math.max(0, Math.round((nextAt - Date.now()) / 1000)) : null;
       var dot = lastErr ? 'err' : document.hidden || !nextAt ? 'paused' : '';
       el.innerHTML = '<span class="dot ' + dot + '"></span>' +
-        (lastErr ? '<span>通信できません。自動でつなぎ直します</span>'
+        (lastErr ? '<span>' + (lastOk ? '<b class="lv-n">' + fmtTime(lastOk).slice(0, 5) + '</b> 時点の結果。' : '混み合っています。') + '自動でつなぎ直します</span>'
           : '<span>' + (lastOk ? '<b class="lv-n">' + fmtTime(lastOk).slice(0, 5) + '</b> 時点' : '読み込み中') + '</span>' +
             (sec !== null && !inFlight ? '<span class="lv-sub"><span class="lv-n">' + sec + '</span>秒後に自動更新</span>' : inFlight && lastOk ? '<span class="lv-sub">更新中</span>' : ''));
       var b = $('#live-refresh', root);
@@ -481,7 +487,7 @@
       root = el;
       el.innerHTML =
         '<section class="lv-hero no-print"><div class="lv-wrap">' +
-        '  <div class="lv-top"><span class="lv-mark">' + GLASSES + 'SABAE</span><span>体操競技 速報</span>' + (isDemo() ? '<span class="badge-demo">デモ</span>' : '') + '</div>' +
+        '  <div class="lv-top"><span class="lv-mark">' + GLASSES + 'SGL</span><span>SABAE Gymnastics Live</span>' + (isDemo() ? '<span class="badge-demo">デモ</span>' : '') + '</div>' +
         '  <h1 id="lv-comp">体操競技大会</h1>' +
         '  <p class="lv-meta" id="lv-meta"></p>' +
         '</div>' +
@@ -1326,7 +1332,7 @@
         '<button class="btn block" id="m-rebuild">速報キャッシュ再生成</button>' +
         (isDemo() ? '<button class="btn ghost block" id="m-seed">サンプルデータ投入（デモ）</button><button class="btn ghost block" id="m-wipe">デモデータを全消去</button>' : '') +
         '<button class="btn danger block" id="m-reset">全スコアを消去…</button>' +
-        '<div class="small muted">帳票PDF・賞状は、スプレッドシートのメニュー「GymScore」から作成します。</div>' +
+        '<div class="small muted">帳票PDF・賞状は、スプレッドシートのメニュー「SGL」から作成します。</div>' +
         '</div></details>' + urlCard() + connCard();
 
       bindConn();
@@ -1579,7 +1585,9 @@
   if (HOSTED) window.addEventListener('hashchange', function () { location.reload(); });
   Promise.all([
     resolveRole(),
-    loadMeta().catch(function (e) { $('#hdr-comp').textContent = '接続エラー：' + e.message; })
+    // 観客用は速報の取得に大会情報も含まれるので、ここでは取りに行かない（開いたときの通信を1回にする）
+    (HOSTED && !hashParams().get('k')) || (FROM_GAS && window.GSP_ROLE === 'public') ? null
+      : loadMeta(4).catch(function (e) { $('#hdr-comp').textContent = '接続エラー：' + e.message; })
   ]).then(function (r) {
     setRole(r[0]);
     var want = params.get('mode') || (HOSTED && hashParams().get('mode')) || window.GSP_INITIAL_MODE || ALLOWED[0];

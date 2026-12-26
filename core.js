@@ -1,5 +1,5 @@
 /**
- * GymScore Pro - 共通計算コア
+ * SGL（SABAE Gymnastics Live） - 共通計算コア
  * --------------------------------------------------------------
  * フロントエンド（docs/core.js）と GAS（gas/Core.gs）で【同一内容】を使用します。
  * 片方を修正したら、もう片方にも必ず同じ内容をコピーしてください。
@@ -57,7 +57,7 @@ var GymCore = (function () {
     teamSize: 5,            // 出場人数（登録上限）
     teamBestN: 3,           // 採用人数
     teamMode: 'event',      // event | aa
-    liveInterval: 45,       // 速報自動更新（秒）30〜60
+    liveInterval: 60,       // 速報自動更新（秒）30〜60
     eventsM: 'M_FX,M_PH,M_SR,M_VT,M_PB,M_HB',
     eventsF: 'F_UB,F_BB,F_FX,F_VT'
   };
@@ -120,7 +120,7 @@ var GymCore = (function () {
     c.digits = Number(c.digits) === 2 ? 2 : 3;
     c.teamSize = clampInt(c.teamSize, 1, 20, 5);
     c.teamBestN = clampInt(c.teamBestN, 1, c.teamSize, Math.min(3, c.teamSize));
-    c.liveInterval = clampInt(c.liveInterval, 30, 60, 45);
+    c.liveInterval = clampInt(c.liveInterval, 30, 60, 60);
     c.teamEnabled = c.teamEnabled === true || c.teamEnabled === 'true' || c.teamEnabled === 'TRUE' || c.teamEnabled === 1;
     if (!LABELS.rule[c.rule]) c.rule = 'FIG';
     if (!LABELS.eMethod[c.eMethod]) c.eMethod = 'avg';
