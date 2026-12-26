@@ -462,7 +462,7 @@
       if (b) b.disabled = inFlight;
     }
 
-    /** 大会名・開催日・男女の人数（集計が届くたびに更新） */
+    /** 大会名・開催日・男女の実施の有無（集計が届くたびに更新） */
     function head() {
       var el = root && $('#lv-comp', root), m = state.meta;
       if (!el || !m) return;
@@ -471,7 +471,7 @@
       ['M', 'F'].forEach(function (g) {
         var b = $('#live-gender [data-v="' + g + '"]', root), off = !(m.events[g] || []).length;
         b.disabled = off;
-        $('small', b).textContent = off ? '実施なし' : (m.counts && m.counts[g] !== undefined ? m.counts[g] + '名' : '');
+        $('small', b).textContent = off ? '実施なし' : '';
       });
       // 男子だけ・女子だけの大会では、実施する方を開く
       if (!(m.events[view.gender] || []).length) {
@@ -640,7 +640,8 @@
           }).join('');
       }
       body.innerHTML = html;
-      body.style.setProperty('--n', names.length);
+      // 列の数だけ幅を並べる（列がないときは指定なし。repeat(0) は無効になり配置が崩れるため）
+      body.style.setProperty('--cells', names.length ? 'repeat(' + names.length + ', var(--cw, 54px))' : '');
       body.dataset.scope = scope;
       $$('details', body).forEach(function (d, i) { d.dataset.id = ids[i]; if (open.indexOf(String(ids[i])) >= 0) d.open = true; });
     }

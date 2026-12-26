@@ -279,6 +279,7 @@
       background: #24497a url(acetate.webp) 30% 60% / 300% auto; background-blend-mode: screen; color: #fff; font-weight: 800; font-size: 1.3rem; line-height: 1.2; cursor: pointer; transition: background-color .2s, color .2s;
     }
     .lv-glasses small { display: block; font-size: .78rem; font-weight: 600; opacity: .85; min-height: 1.2em; }
+    .lv-glasses small:empty { display: none !important; }
     .lv-glasses button.active { background: linear-gradient(118deg, transparent 0 22%, rgba(255,255,255,.28) 22% 32%, transparent 32% 37%, rgba(255,255,255,.28) 37% 40%, transparent 40%) var(--lens); color: var(--navy); }
     .lv-glasses button:disabled { color: #9fb3c8; cursor: default; }
     .is-live .lv-glasses button:focus-visible { outline-color: #fff; }
@@ -377,7 +378,7 @@
       .is-live .lv-tools input { grid-column: auto; }
       .lv-status { justify-content: flex-end; }
 
-      .is-live .lv-row > summary, .lv-cols { display: grid; grid-template-columns: 42px minmax(0, 1fr) repeat(var(--n, 0), var(--cw, 54px)) var(--tw, 108px); gap: 4px; align-items: center; padding: 10px 14px; }
+      .is-live .lv-row > summary, .lv-cols { display: grid; grid-template-columns: 42px minmax(0, 1fr) var(--cells,) var(--tw, 108px); gap: 4px; align-items: center; padding: 10px 14px; }
       .lv-cols { background: #e6ecf4; color: var(--navy); font-size: .8rem; font-weight: 700; padding-top: 8px; padding-bottom: 8px; }
       .lv-cols > :first-child { text-align: center; white-space: nowrap; }
       .lv-cols > :nth-child(2), .lv-who { padding-left: 10px; }
@@ -394,7 +395,7 @@
     }
     @media (min-width: 1000px) {
       .lv-list { --cw: 84px; --tw: 150px; }
-      .is-live .lv-row > summary, .lv-cols { grid-template-columns: 56px minmax(0, 1fr) repeat(var(--n, 0), var(--cw)) var(--tw); }
+      .is-live .lv-row > summary, .lv-cols { grid-template-columns: 56px minmax(0, 1fr) var(--cells,) var(--tw); }
       .lv-cols { font-size: .9rem; }
       .lv-name { font-size: 1.2rem; }
       .p1 .lv-name { font-size: 1.4rem; }
@@ -452,6 +453,14 @@
       .nw-item.one .nw-score .lv-n { font-size: 4rem; }
       .nw-de { font-size: 1rem; }
       .nw-de b { font-size: 1.35rem; }
+    }
+    /* スマホ横向き：2列にして低くし、順位表を隠しすぎない */
+    @media (max-height: 480px) and (min-width: 560px) {
+      .nw { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; max-width: 760px; padding: 8px 18px 12px; }
+      .nw-head, .nw-item.one { grid-column: 1 / -1; }
+      .nw-item { padding: 4px 0; }
+      .nw-item.one .nw-score .lv-n { font-size: 2.4rem; }
+      .nw-de { margin-top: 2px; }
     }
     @media (prefers-reduced-motion: reduce) { .nw, .nw-bar i { animation: none; } }
 
