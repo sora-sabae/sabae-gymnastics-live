@@ -18,6 +18,7 @@
     judge: 'gsp_judge_name',
     admin: 'gsp_admin_pass',
     draft: 'gsp_draft_',
+    eDirect: 'gsp_e_direct',
     demo: 'gsp_demo_db_v1',
     live: 'gsp_live_view',
     print: 'gsp_print_opts'
@@ -192,7 +193,7 @@
             if (!ath) throw new Error('名簿にありません');
             if (!isAdm && ath.group !== String(b.group)) throw new Error('この班の選手ではありません');
             var inp = b.input || {};
-            var rec = { bib: String(b.bib), event: b.event, status: inp.dns ? 'DNS' : 'OK', dns: !!inp.dns, d: inp.d, judges: inp.judges || [], nd: inp.nd, sb: inp.sb, hb: inp.hb, updatedAt: new Date().toISOString(), updatedBy: b.judge || '' };
+            var rec = { bib: String(b.bib), event: b.event, status: inp.dns ? 'DNS' : 'OK', dns: !!inp.dns, d: inp.d, judges: inp.judges || [], eDirect: inp.eDirect, nd: inp.nd, sb: inp.sb, hb: inp.hb, updatedAt: new Date().toISOString(), updatedBy: b.judge || '' };
             var calc = C.computeScore(rec, d.config);
             if (!calc.entered) throw new Error('D または E を入力してください');
             var key = rec.bib + '|' + rec.event;
@@ -598,7 +599,7 @@
           return row(r.rank, r.name, r.bib, span(r.aff), dns ? '棄権' : f(r.t, dg), dns ? '' : '<span class="lv-de">D ' + f(r.d, dg) + '　E ' + f(r.e, dg) + '</span>',
             dns ? '' : '<div class="bd">' +
               bdi('D（難度）', f(r.d, dg), r.hb !== null && r.hb !== undefined && r.d !== r.d0 ? '元D ' + f(r.d0, dg) : '') +
-              bdi('E（出来栄え）', f(r.e, dg), (r.ej || []).map(function (v) { return f(v, 1); }).join(' / ')) +
+              bdi('E（出来栄え）', f(r.e, dg), (r.ej || []).map(function (v) { return f(v, 2); }).join(' / ')) +
               bdi('ND（減点）', r.nd ? '-' + f(r.nd, dg) : '-') +
               bdi('SB（着地加点）', r.sb ? '+' + f(r.sb, dg) : '-') +
               (r.hb !== null && r.hb !== undefined ? bdi('高校加点', r.hb ? '+' + f(r.hb, dg) : '-') : '') +
@@ -719,21 +720,32 @@
     }
 
     // ---------------- 一覧入力（班の全選手を表形式で入力） ----------------
-    var FIELD_MAX = { d: 10, j: 10, nd: 10, sb: 1, hb: 5 };
+    var FIELD_MAX = { d: 10, j: 10, ed: 10, nd: 10, sb: 1, hb: 5 };
+    var FIELD_DEC = { d: 2, j: 2, ed: 2, nd: 1, sb: 1, hb: 1 };   // 自動表示する小数桁数
+    // 許す小数桁数。直接入力のE決定点は審判の平均なので、大会が3桁なら3桁まで許す
+    function maxDec(f) { return f === 'ed' ? Math.max(FIELD_DEC.ed, session.config.digits) : FIELD_DEC[f]; }
+    function decimals(t) { var m = /\.(\d*)$/.exec(t); return m ? m[1].replace(/0+$/, '').length : 0; }
+    /** 小数桁をそろえる（5 → 5.00）。桁が多い値・数値でない値は変えない */
+    function pad(f, x) {
+      var t = z2h(x);
+      if (!/\d/.test(t) || !/^-?\d*\.?\d*$/.test(t)) return t;
+      return decimals(t) <= FIELD_DEC[f] ? Number(t).toFixed(FIELD_DEC[f]) : t;
+    }
+    function isDirect() { return lsGet(LS.eDirect, false) === true; }
 
     function toStr(x) { return x === null || x === undefined ? '' : String(x); }
     function z2h(t) {
       return toStr(t).trim().replace(/[０-９．]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); }).replace(/[－ー−]/g, '-');
     }
     function normNum(x) { var t = z2h(x); return t !== '' && !isNaN(Number(t)) ? String(Number(t)) : t; }
-    function emptyVal() { return { d: '', judges: [], nd: '', sb: '', hb: '', dns: false }; }
+    function emptyVal() { return { d: '', judges: [], eDirect: '', nd: '', sb: '', hb: '', dns: false }; }
     function fromSaved(sc) {
-      return { d: toStr(sc.d), judges: (sc.judges || []).map(toStr), nd: toStr(sc.nd), sb: toStr(sc.sb), hb: toStr(sc.hb), dns: sc.status === 'DNS' || sc.dns === true };
+      return { d: toStr(sc.d), judges: (sc.judges || []).map(toStr), eDirect: toStr(sc.eDirect), nd: toStr(sc.nd), sb: toStr(sc.sb), hb: toStr(sc.hb), dns: sc.status === 'DNS' || sc.dns === true };
     }
     function sameVal(a, b) {
       var cfg = session.config;
       if (!!a.dns !== !!b.dns) return false;
-      var ks = ['d', 'nd', 'sb'];
+      var ks = ['d', 'eDirect', 'nd', 'sb'];
       if (cfg.rule === 'HS') ks.push('hb');
       for (var k = 0; k < ks.length; k++) if (normNum(a[ks[k]]) !== normNum(b[ks[k]])) return false;
       for (var i = 0; i < cfg.eJudges; i++) if (normNum((a.judges || [])[i]) !== normNum((b.judges || [])[i])) return false;
@@ -745,13 +757,14 @@
     function cellBad(f, val) {
       var t = z2h(val);
       if (t === '') return false;
-      return !/^-?\d*\.?\d*$/.test(t) || isNaN(Number(t)) || Math.abs(Number(t)) > FIELD_MAX[f];
+      return !/^-?\d*\.?\d*$/.test(t) || isNaN(Number(t)) || Math.abs(Number(t)) > FIELD_MAX[f] || decimals(t) > maxDec(f);
     }
 
     function fieldDefs(cfg) {
       var eLabel = cfg.eInputMode === 'deduction' ? 'E減点' : 'E';
       var defs = [{ f: 'd', label: 'D', title: 'Dスコア' }];
-      for (var i = 0; i < cfg.eJudges; i++) defs.push({ f: 'j', i: i, label: eLabel + (cfg.eJudges > 1 ? (i + 1) : ''), title: (cfg.eInputMode === 'deduction' ? 'E減点' : 'E得点') + ' 審判' + (i + 1) });
+      if (isDirect()) defs.push({ f: 'ed', label: 'E', title: 'E決定点（直接入力）' });
+      else for (var i = 0; i < cfg.eJudges; i++) defs.push({ f: 'j', i: i, label: eLabel + (cfg.eJudges > 1 ? (i + 1) : ''), title: (cfg.eInputMode === 'deduction' ? 'E減点' : 'E得点') + ' 審判' + (i + 1) });
       defs.push({ f: 'nd', label: 'ND', title: '中立減点' }, { f: 'sb', label: 'SB', title: 'スティックボーナス' });
       if (cfg.rule === 'HS') defs.push({ f: 'hb', label: '加点', title: '高校加点（' + C.LABELS.hsBonusMode[cfg.hsBonusMode] + '）' });
       return defs;
@@ -762,8 +775,11 @@
       root.innerHTML =
         '<div class="card"><div class="row" style="justify-content:space-between">' +
         '<div><div style="font-weight:800;font-size:1.05rem">' + esc(s.group) + ' ・ ' + C.GENDER_LABEL[s.event.charAt(0)] + ' ' + esc(evName(s.event)) + '</div>' +
-        '<div class="small muted">' + esc(C.LABELS.rule[cfg.rule]) + ' ・ E ' + cfg.eJudges + '名 ' + esc(C.LABELS.eMethod[cfg.eMethod]) + ' ・ ' + esc(C.LABELS.eInputMode[cfg.eInputMode]) + ' ・ 小数' + cfg.digits + '桁</div></div>' +
-        '<div class="row"><div class="small" id="in-count"></div><button class="btn sm ghost" id="in-switch">班・種目切替</button></div></div></div>' +
+        '<div class="small muted">' + esc(C.LABELS.rule[cfg.rule]) + ' ・ ' + (isDirect() ? 'E決定点を直接入力' : 'E ' + cfg.eJudges + '名 ' + esc(C.LABELS.eMethod[cfg.eMethod]) + (cfg.eInputMode === 'deduction' ? ' ・ E減点入力' : '')) + ' ・ 小数' + cfg.digits + '桁</div></div>' +
+        '<div class="row"><div class="small" id="in-count"></div><button class="btn sm ghost" id="in-switch">班・種目切替</button></div></div>' +
+        (s.athletes.length ? '<div class="in-emode"><span class="small muted">E入力</span><div class="seg" id="in-emode">' +
+          '<button data-v="0" class="' + (isDirect() ? '' : 'active') + '" aria-pressed="' + !isDirect() + '">審判ごと</button>' +
+          '<button data-v="1" class="' + (isDirect() ? 'active' : '') + '" aria-pressed="' + isDirect() + '">決定点を直接</button></div></div>' : '') + '</div>' +
         (s.athletes.length ?
           '<div class="chips in-sq" id="in-sq"></div>' +
           '<div class="card in-card"><div class="grid-wrap"><table class="in-grid"><thead><tr>' +
@@ -783,8 +799,19 @@
         session = null; renderLogin();
       };
       if (!s.athletes.length) return;
+      $('#in-emode', root).onclick = function (e) {
+        var b = e.target.dataset.v;
+        if (b === undefined || (b === '1') === isDirect()) return;
+        if (sendingCount() || bulkRunning) return toast('送信が終わってから切り替えてください', 'err');
+        lsSet(LS.eDirect, b === '1');   // 入力途中の値は端末の一時保存から表示し直す
+        focusBib = null;
+        renderMain();
+      };
       var tbody = $('.in-grid tbody', root);
-      $$('tr[data-bib]', tbody).forEach(function (tr) { bindRow(tr); updateRow(tr); });
+      $$('tr[data-bib]', tbody).forEach(function (tr) {
+        setHidden(tr, lsGet(draftKey(tr.dataset.bib), null) || baseVal(tr.dataset.bib));
+        bindRow(tr); updateRow(tr);
+      });
       if (sqFilter === null) {
         // 初期表示：未入力の選手がいる最初の組（組が1つ以下なら全組）
         var firstOpen = s.athletes.filter(function (a) { return !s.scores[a.bib]; })[0];
@@ -848,19 +875,24 @@
         '<td class="c-ath"><div class="ath"><span class="bib">' + esc(a.bib) + '</span><div class="who"><div class="nm">' + esc(a.name) + '</div><div class="af">' + esc(a.aff) + '</div></div></div></td>' +
         '<td class="c-dns"><input type="checkbox" data-f="dns" ' + (v.dns ? 'checked' : '') + ' title="DNS（棄権・未実施）"></td>' +
         defs.map(function (d) {
-          var val = d.f === 'j' ? (v.judges || [])[d.i] : v[d.f];
+          var val = pad(d.f, d.f === 'j' ? (v.judges || [])[d.i] : d.f === 'ed' ? v.eDirect : v[d.f]);
           return '<td><input class="cell" type="text" inputmode="decimal" autocomplete="off" data-f="' + d.f + '"' + (d.f === 'j' ? ' data-i="' + d.i + '"' : '') + ' value="' + esc(toStr(val)) + '" aria-label="' + esc(a.name + ' ' + d.title) + '"></td>';
         }).join('') +
         '<td class="c-e num" data-out="e"></td><td class="c-tot num" data-out="tot"></td><td class="c-st" data-out="st"></td>' +
         '<td class="c-act"><button class="btn sm" data-act="send">送信</button></td></tr>';
     }
 
+    // いま画面に出ていない方のE入力（審判ごと⇔決定点）。画面側のE欄が空の間だけ有効にし、入力したら置き換える
+    function setHidden(tr, v) { tr._hid = isDirect() ? { judges: (v.judges || []).slice() } : { eDirect: toStr(v.eDirect) }; }
+
     function readRow(tr) {
-      var v = { judges: [] };
+      var v = { judges: [], eDirect: '' }, hasE = false;
       $$('input.cell', tr).forEach(function (i) {
-        var t = z2h(i.value);
-        if (i.dataset.f === 'j') v.judges[Number(i.dataset.i)] = t; else v[i.dataset.f] = t;
+        var k = i.dataset.f, t = pad(k, i.value);
+        if (k === 'j') v.judges[Number(i.dataset.i)] = t; else v[k === 'ed' ? 'eDirect' : k] = t;
+        if ((k === 'j' || k === 'ed') && t !== '') hasE = true;
       });
+      if (!hasE && tr._hid) { if (isDirect()) v.judges = tr._hid.judges.slice(); else v.eDirect = tr._hid.eDirect; }
       v.dns = $('[data-f=dns]', tr).checked;
       return v;
     }
@@ -878,7 +910,7 @@
         inp.oninput = changed;
         inp.onfocus = function () { setFocus(bib); try { inp.select(); } catch (e) { /* noop */ } };
         inp.onmouseup = function (e) { if (inp.selectionStart === 0 && inp.selectionEnd === inp.value.length) e.preventDefault(); };
-        inp.onblur = function () { var t = z2h(inp.value); if (t !== inp.value) { inp.value = t; changed(); } };
+        inp.onblur = function () { padCell(inp); };
         inp.onkeydown = function (e) {
           if (e.isComposing) return;
           if (e.key === 'Enter') {
@@ -898,6 +930,7 @@
       $('[data-act=send]', tr).onclick = function () { sendRow(bib); };
     }
 
+    function padCell(inp) { var t = pad(inp.dataset.f, inp.value); if (t !== inp.value) inp.value = t; }
     function focusCell(c) { if (c) { c.focus(); } }
     function moveRow(tr, dir, idx) {
       var to = tr;
@@ -925,7 +958,11 @@
       tr.classList.toggle('done', saved && !dirty);
       tr.classList.toggle('err', !!errors[bib]);
       var warn = r.warnings.length + validate(v, cfg).length;
-      $('[data-out=e]', tr).textContent = r.status === 'DNS' || r.e === null || r.e === undefined ? '' : f(r.e, dg);
+      var other = r.eDetail && r.status === 'OK' && (isDirect() ? r.eDetail.method !== 'direct' && r.eDetail.values.length : r.eDetail.method === 'direct');
+      // もう一方の方法で入力済みなら、空のE欄に薄い文字で示す
+      $$('input[data-f=j],input[data-f=ed]', tr).forEach(function (i) { i.placeholder = !other ? '' : i.dataset.f === 'ed' ? f(r.e, 2) : '直接'; });
+      $('[data-out=e]', tr).innerHTML = r.status === 'DNS' || r.e === null || r.e === undefined ? '' :
+        f(r.e, dg) + (other ? '<div class="src">' + (isDirect() ? '審判ごと' : '直接入力') + '</div>' : '');
       $('[data-out=tot]', tr).innerHTML = r.status === 'DNS' ? 'DNS' : r.entered ? f(r.total, dg) + (warn ? '<span class="w" title="' + esc(r.warnings.concat(validate(v, cfg)).join('\n')) + '">⚠</span>' : '') : '<span class="muted">-</span>';
       var st;
       if (busy) st = '<span class="tag">' + esc(pending[bib] === true ? '送信中…' : pending[bib]) + '</span>';
@@ -973,9 +1010,9 @@
       else if (!r.entered) body = 'D・Eを入力すると自動計算します';
       else {
         var ed = r.eDetail;
-        body = 'E（' + esc(C.LABELS.eMethod[ed.method]) + '）<span class="num">' + ed.values.map(function (x) {
+        body = 'E（' + (ed.method === 'direct' ? '直接入力）' : esc(C.LABELS.eMethod[ed.method]) + '）') + '<span class="num">' + ed.values.map(function (x) {
           return ed.cut.indexOf(x) >= 0 ? '<s style="opacity:.55">' + f(x, dg) + '</s>' : f(x, dg);
-        }).join(' ') + '</span> → <span class="num">' + f(r.e, dg) + '</span>' +
+        }).join(' ') + '</span>' + (ed.method === 'direct' ? '' : ' → ') + '<span class="num">' + f(r.e, dg) + '</span>' +
           ' ・ D <span class="num">' + f(r.dEff, dg) + '</span>' +
           ' ・ ND <span class="num">-' + f(r.nd, dg) + '</span> ・ SB <span class="num">+' + f(r.sb, dg) + '</span>' +
           (cfg.rule === 'HS' && cfg.hsBonusMode === 'total' ? ' ・ 加点 <span class="num">+' + f(r.hb, dg) + '</span>' : '') +
@@ -989,14 +1026,16 @@
     function validate(v, cfg) {
       var w = [];
       if (v.dns) return w;
-      function chk(val, label, max) {
+      function chk(val, label, max, dec) {
         if (val === '' || val === undefined) return;
         if (!/^-?\d*\.?\d*$/.test(val) || isNaN(Number(val))) w.push(label + ' が数値ではありません');
         else if (Math.abs(Number(val)) > max) w.push(label + ' が大きすぎます（' + max + '以下）');
+        else if (decimals(val) > dec) w.push(label + ' は小数' + dec + '桁までです');
       }
-      chk(v.d, 'D', 10);
-      v.judges.forEach(function (j, i) { chk(j, 'E' + (i + 1), 10); });
-      chk(v.nd, 'ND', 10); chk(v.sb, 'SB', 1); chk(v.hb, '加点', 5);
+      chk(v.d, 'D', 10, maxDec('d'));
+      v.judges.forEach(function (j, i) { chk(j, 'E' + (i + 1), 10, maxDec('j')); });
+      chk(v.eDirect, 'E', 10, maxDec('ed'));
+      chk(v.nd, 'ND', 10, maxDec('nd')); chk(v.sb, 'SB', 1, maxDec('sb')); chk(v.hb, '加点', 5, maxDec('hb'));
       return w;
     }
 
@@ -1006,10 +1045,12 @@
       if (!tr || pending[bib]) return Promise.resolve(false);
       var cfg = session.config, v = readRow(tr);
       var r = C.computeScore(v, cfg), bad = validate(v, cfg);
-      if (bad.some(function (x) { return /数値ではありません/.test(x); })) { toast('#' + bib + ' 入力値を確認してください', 'err'); return Promise.resolve(false); }
+      var stop = bad.filter(function (x) { return /数値ではありません|桁までです/.test(x); });
+      if (stop.length) { toast('#' + bib + ' ' + stop.join(' ／ '), 'err', 4000); return Promise.resolve(false); }
       if (!r.entered) { toast('#' + bib + ' D または E を入力してください', 'err'); return Promise.resolve(false); }
       if (session.scores[bib] && !skipConfirm && !confirm('#' + bib + ' は入力済みです。上書きしますか？')) return Promise.resolve(false);
       var sess = session;
+      $$('input.cell', tr).forEach(padCell);
       pending[bib] = true; delete errors[bib];
       if (!reqIds[bib]) reqIds[bib] = uuid();
       updateRow(tr); updateSummary();
@@ -1022,8 +1063,9 @@
       }).then(function (res) {
         delete pending[bib];
         if (!res.ok) throw new Error(res.error || '送信失敗');
-        sess.scores[bib] = { bib: bib, event: sess.event, d: v.d, judges: v.judges, nd: v.nd, sb: v.sb, hb: v.hb, status: v.dns ? 'DNS' : 'OK', dns: v.dns };
+        sess.scores[bib] = { bib: bib, event: sess.event, d: v.d, judges: v.judges, eDirect: v.eDirect, nd: v.nd, sb: v.sb, hb: v.hb, status: v.dns ? 'DNS' : 'OK', dns: v.dns };
         // 送信中に書き換えられていなければ下書きを消す
+        if (session === sess) setHidden(tr, v);
         var cur = session === sess ? readRow(tr) : v;
         if (sameVal(cur, v)) lsDel(draftKey(bib));
         delete reqIds[bib];

@@ -196,11 +196,20 @@ var GymCore = (function () {
     };
   }
 
+  /** 直接入力されたE決定点（computeE と同じ形で返す） */
+  function directE(m, cfg) {
+    var warnings = [];
+    m = Math.abs(m);
+    if (m > 10 * MICRO) { warnings.push('E が10.0を超えています（10.0として計算）'); m = 10 * MICRO; }
+    return { e: roundMicro(m, cfg.digits, cfg.roundMode), values: [], used: [], cut: [], warnings: warnings, method: 'direct' };
+  }
+
   // ---------------------------------------------------------------
   // 1演技の決定点
   // ---------------------------------------------------------------
   /**
-   * @param {{d, judges:[], nd, sb, hb, dns}} input
+   * @param {{d, judges:[], eDirect, nd, sb, hb, dns}} input
+   *   eDirect＝E決定点の直接入力。値があれば審判ごとの点（judges）より優先する（常に得点。減点ではない）
    * @return 結果（数値は小数）
    */
   function computeScore(input, cfg) {
@@ -209,7 +218,8 @@ var GymCore = (function () {
     if (input.dns === true || input.dns === 'true' || input.status === 'DNS') {
       return { status: 'DNS', entered: true, total: null, d: null, dEff: null, e: null, nd: null, sb: null, hb: null, warnings: [], eDetail: null };
     }
-    var ed = computeE(input.judges, cfg);
+    var ex = toMicro(input.eDirect);
+    var ed = ex === null ? computeE(input.judges, cfg) : directE(ex, cfg);
     var d = toMicro(input.d);
     var nd = toMicro(input.nd);
     var sb = toMicro(input.sb);
@@ -272,7 +282,7 @@ var GymCore = (function () {
   /**
    * @param {Object} cfgIn 設定
    * @param {Array} athletes [{bib,name,affiliation,gender,team_name,group,squad}]（group＝班、squad＝班の中の組）
-   * @param {Array} scores [{bib,event,status,d,judges,nd,sb,hb,updatedAt}]（生入力）
+   * @param {Array} scores [{bib,event,status,d,judges,eDirect,nd,sb,hb,updatedAt}]（生入力）
    * @return {Object} { meta, aa_M, aa_F, ev_M_FX..., team_M, team_F, roster }
    */
   function buildAggregates(cfgIn, athletes, scores) {
