@@ -403,8 +403,9 @@
       renderStatus();
       var keys = neededKeys();
       var allFresh = version && keys.every(function (k) { return storeVer[k] === version; });
-      var q = { action: 'live', keys: ['meta'].concat(keys).join(',') };
-      if (allFresh) q.since = version;
+      var q = { action: 'live', keys: ['meta', 'recent'].concat(keys).join(',') };
+      var gap = lastOk ? Date.now() - lastOk.getTime() : 0;
+      if (allFresh && News.ready()) q.since = version;
       return Api.get(q).then(function (r) {
         if (!r.ok) throw new Error(r.error || '取得失敗');
         lastOk = new Date(); lastErr = null; fails = 0;
@@ -414,7 +415,8 @@
         version = meta.version;
         Object.keys(r.data).forEach(function (k) { store[k] = r.data[k]; storeVer[k] = version; });
         if (hasView()) renderBody();
-        if (manual) toast('最新の速報に更新しました', 'ok', 1600);
+        var shown = News.receive(r.data.recent, gap);
+        if (manual && !shown) toast('最新の速報に更新しました', 'ok', 1600);
       }).catch(function (e) {
         lastErr = e.message; fails++;
         if (manual) toast('更新失敗: ' + e.message, 'err');
@@ -520,7 +522,7 @@
       head();
       syncControls();
       refresh(false);
-      cleanup = function () { clearTimeout(timer); clearInterval(tick); document.removeEventListener('visibilitychange', onVis); };
+      cleanup = function () { clearTimeout(timer); clearInterval(tick); document.removeEventListener('visibilitychange', onVis); News.stop(); };
     }
 
     function saveView() { lsSet(LS.live, view); }
@@ -631,6 +633,85 @@
     function bdi(k, v, s) { return '<div class="bd-item"><div class="k"><span>' + k + '</span></div><div class="v">' + v + '</div>' + (s ? '<div class="s">' + s + '</div>' : '') + '</div>'; }
 
     return { mount: mount, head: head };
+  })();
+
+  // ==================================================================
+  // 得点速報（速報ページに重ねて、新しく入った得点を7秒間表示する）
+  // ==================================================================
+  var News = (function () {
+    var SHOW_MS = 7000, PER_PAGE = 4, MAX_PAGES = 8;
+    var LATE_MS = 120000;    // 保存の順番待ちで、少し古い時刻の得点が後から届くことがある
+    var AWAY_MS = 180000;    // これより長く更新が空いた後は、溜まった分を流さず最新の1枚だけ出す
+    var seen = null;         // 'M_FX|101' -> 得点の内容。null＝まだ一度も受け取っていない
+    var newest = 0, queue = [], timer = null, el = null;
+
+    function sig(x) { return [x.t, x.d, x.e, x.nd, x.sb].join('|'); }
+
+    /** 前回との差から新着・訂正を選んで表示する。戻り値＝今回表示する件数 */
+    function receive(recent, gap) {
+      if (!recent || !recent.items) return 0;
+      var first = seen === null, fresh = [], next = {};
+      if (first) seen = {};
+      recent.items.forEach(function (x) {
+        var k = x.event + '|' + x.bib, known = seen[k] !== undefined;
+        if (!first && seen[k] !== sig(x) && ((known && seen[k] !== true) || x.at > newest - LATE_MS)) {
+          x.fix = known;
+          fresh.push(x);
+        }
+      });
+      Object.keys(recent.scored || {}).forEach(function (ev) {
+        recent.scored[ev].forEach(function (b) { var k = ev + '|' + b; next[k] = seen[k] === undefined ? true : seen[k]; });
+      });
+      recent.items.forEach(function (x) { next[x.event + '|' + x.bib] = sig(x); newest = Math.max(newest, x.at); });
+      seen = next;
+      if (!fresh.length) return 0;
+      fresh = fresh.slice(0, gap > AWAY_MS ? PER_PAGE : PER_PAGE * MAX_PAGES).reverse();   // 古い順に見せる
+      // 表示待ちの選手が訂正されたら、古い方は出さない
+      queue = queue.filter(function (q) { return !fresh.some(function (x) { return x.bib === q.bib && x.event === q.event; }); }).concat(fresh);
+      if (!el) show();
+      return fresh.length;
+    }
+
+    function show() {
+      clearTimeout(timer);
+      var page = queue.splice(0, PER_PAGE);
+      if (!page.length) return hide();
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'news';
+        el.className = 'no-print';
+        el.setAttribute('role', 'status');
+        document.body.appendChild(el);
+      }
+      var one = page.length === 1;
+      el.innerHTML = '<button class="nw" aria-label="得点速報を閉じる"><span class="nw-head"><b>得点速報</b>' +
+        (queue.length ? '<span>このあと ' + queue.length + '件</span>' : '') + '</span>' +
+        page.map(function (x) { return item(x, one); }).join('') +
+        '<span class="nw-bar"><i style="animation-duration:' + SHOW_MS + 'ms"></i></span></button>';
+      $('.nw', el).onclick = show;     // 押すと次へ（最後なら閉じる）
+      timer = setTimeout(show, SHOW_MS);
+    }
+
+    function item(x, one) {
+      var dg = state.digits;
+      return '<span class="nw-item' + (one ? ' one' : '') + '">' +
+        '<span class="nw-who"><span class="nw-ev">' + (x.event.charAt(0) === 'M' ? '男子 ' : '女子 ') + esc(evName(x.event)) + (x.fix ? '<em>訂正</em>' : '') + '</span>' +
+        '<span class="nw-name">' + esc(x.name) + '</span><span class="nw-aff">' + esc(x.aff) + '</span></span>' +
+        '<span class="nw-score"><span class="lv-n">' + f(x.t, dg) + '</span>' +
+        '<span class="nw-rank">種目別 ' + x.r + '位' + (one && x.ar ? '　個人総合 ' + x.ar + '位' : '') + '</span></span>' +
+        (one ? '<span class="nw-de"><span>D <b>' + f(x.d, dg) + '</b></span><span>E <b>' + f(x.e, dg) + '</b></span>' +
+          (x.nd ? '<span>ND <b>-' + f(x.nd, dg) + '</b></span>' : '') + (x.sb ? '<span>SB <b>+' + f(x.sb, dg) + '</b></span>' : '') + '</span>' : '') +
+        '</span>';
+    }
+
+    function hide() { clearTimeout(timer); if (el) el.remove(); el = null; }
+    /** 速報ページを離れたとき。戻ったときは改めて最新の状態から数え直す */
+    function stop() { hide(); queue = []; seen = null; newest = 0; }
+
+    /** 比べる元（前回の状態）を持っているか */
+    function ready() { return seen !== null; }
+
+    return { receive: receive, ready: ready, stop: stop };
   })();
 
   // ==================================================================

@@ -247,7 +247,11 @@
     .lv-wrap { max-width: 820px; margin: 0 auto; padding: 0 16px; }
     .lv-n { font-family: var(--score); font-variant-numeric: tabular-nums; }
 
-    .lv-hero { background: var(--navy); color: #fff; padding: 16px 0 30px; overflow: hidden; }
+    /* 紺の面：めがねフレームの材料、アセテート生地を重ねて磨いた切り口の模様 */
+    .lv-hero, .app-header, .is-live .lv-row.p1 > summary, .nw { background: var(--navy) url(acetate.webp) center / cover; }
+    .is-live .app-header { background: #0c1c36; }
+    .lv-hero { background-image: linear-gradient(#0c1c36, rgba(12,28,54,0) 90px), url(acetate.webp); }
+    .lv-hero { position: relative; color: #fff; padding: 18px 0 34px; overflow: hidden; }
     .lv-top { display: flex; align-items: center; gap: 12px; font-size: .82rem; color: #c3d0e0; }
     .lv-mark { display: inline-flex; align-items: center; gap: 8px; color: #fff; font: 700 1.25rem/1 var(--score); letter-spacing: .06em; }
     .lv-glyph { width: 40px; height: 18px; fill: none; stroke: var(--lens); stroke-width: 2.6; stroke-linejoin: round; }
@@ -258,7 +262,7 @@
     .lv-glasses button {
       position: relative; width: min(38vw, 210px); height: clamp(88px, 24vw, 116px); padding: 0 0 6px;
       border: 7px solid var(--orange); border-radius: 24px 24px 50% 50% / 24px 24px 62% 62%;
-      background: #1b365d; color: #fff; font-weight: 800; font-size: 1.3rem; line-height: 1.2; cursor: pointer; transition: background-color .2s, color .2s;
+      background: #24497a url(acetate.webp) 30% 60% / 300% auto; background-blend-mode: screen; color: #fff; font-weight: 800; font-size: 1.3rem; line-height: 1.2; cursor: pointer; transition: background-color .2s, color .2s;
     }
     .lv-glasses small { display: block; font-size: .78rem; font-weight: 600; opacity: .85; min-height: 1.2em; }
     .lv-glasses button.active { background: linear-gradient(118deg, transparent 0 22%, rgba(255,255,255,.28) 22% 32%, transparent 32% 37%, rgba(255,255,255,.28) 37% 40%, transparent 40%) var(--lens); color: var(--navy); }
@@ -309,7 +313,7 @@
     .lv-dots i { width: 6px; height: 6px; border-radius: 1px; background: #d3dce7; }
     .lv-dots i.on { background: var(--orange); }
     /* 首位の行だけ紺地で大きく */
-    .is-live .lv-row.p1 > summary { background: var(--navy); color: #fff; padding-top: 16px; padding-bottom: 16px; }
+    .is-live .lv-row.p1 > summary { background-position: 80% 30%; color: #fff; padding-top: 16px; padding-bottom: 16px; }
     .p1 .lv-name { font-size: 1.22rem; }
     .p1 .lv-score > .lv-n { font-size: 2.1rem; color: var(--lens); }
     .p1 .lv-aff, .p1 .lv-de, .p1 .lv-prog { color: #c3d0e0; }
@@ -329,6 +333,30 @@
       .lv-events button { flex: 0 0 auto; padding: 6px 16px; }
     }
     @media (prefers-reduced-motion: reduce) { .lv-glasses button { transition: none; } }
+
+    /* ---------- 得点速報（7秒間のオーバーレイ） ---------- */
+    #news { position: fixed; left: 0; right: 0; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 90; display: flex; justify-content: center; padding: 0 12px; pointer-events: none; }
+    .nw { position: relative; width: 100%; max-width: 620px; display: block; text-align: left; border: 0; border-top: 6px solid var(--orange); border-radius: 12px 12px 26px 26px; color: #fff; padding: 12px 18px 20px; box-shadow: 0 14px 40px rgba(9,20,40,.45); overflow: hidden; cursor: pointer; pointer-events: auto; animation: nw-in .35s cubic-bezier(.2,.8,.3,1); }
+    .nw span { display: block; }
+    .nw-head { display: flex !important; justify-content: space-between; align-items: baseline; gap: 12px; font-size: .84rem; color: #c3d0e0; }
+    .nw-head b { color: var(--lens); font-size: .95rem; }
+    .nw-item { display: grid !important; grid-template-columns: minmax(0, 1fr) auto; gap: 0 14px; align-items: center; padding: 8px 0; }
+    .nw-item + .nw-item { border-top: 1px solid rgba(255,255,255,.16); }
+    .nw-ev { font-size: .8rem; font-weight: 700; color: #dbe5f0; }
+    .nw-ev em { font-style: normal; margin-left: 8px; padding: 1px 7px; border-radius: 5px; background: #fff; color: var(--orange-600); }
+    .nw-name { font-weight: 800; font-size: 1.08rem; line-height: 1.35; }
+    .nw-aff, .nw-rank { font-size: .78rem; color: #c3d0e0; }
+    .nw-score { text-align: right; }
+    .nw-score .lv-n { font-size: 1.9rem; font-weight: 700; line-height: 1.1; }
+    .nw-item.one .nw-name { font-size: 1.45rem; }
+    .nw-item.one .nw-score .lv-n { font-size: 3rem; line-height: 1; color: var(--lens); }
+    .nw-de { grid-column: 1 / -1; display: flex !important; flex-wrap: wrap; gap: 2px 18px; margin-top: 8px; font-size: .88rem; color: #c3d0e0; }
+    .nw-de b { color: #fff; font: 700 1.1rem/1 var(--score); font-variant-numeric: tabular-nums; }
+    .nw-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: rgba(255,255,255,.14); }
+    .nw-bar i { display: block; height: 100%; background: var(--orange); transform-origin: left; animation: nw-bar linear forwards; }
+    @keyframes nw-in { from { transform: translateY(40px); opacity: 0; } }
+    @keyframes nw-bar { to { transform: scaleX(0); } }
+    @media (prefers-reduced-motion: reduce) { .nw, .nw-bar i { animation: none; } }
 
     /* ---------- toast ---------- */
     #toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 100; width: calc(100% - 24px); max-width: 480px; }

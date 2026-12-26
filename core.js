@@ -279,11 +279,13 @@ var GymCore = (function () {
   // ---------------------------------------------------------------
   // 集計（速報キャッシュ用データを生成）
   // ---------------------------------------------------------------
+  var RECENT_MAX = 40;   // 「得点速報」に渡す新しい得点の件数
+
   /**
    * @param {Object} cfgIn 設定
    * @param {Array} athletes [{bib,name,affiliation,gender,team_name,group,squad}]（group＝班、squad＝班の中の組）
    * @param {Array} scores [{bib,event,status,d,judges,eDirect,nd,sb,hb,updatedAt}]（生入力）
-   * @return {Object} { meta, aa_M, aa_F, ev_M_FX..., team_M, team_F, roster }
+   * @return {Object} { meta, aa_M, aa_F, ev_M_FX..., team_M, team_F, recent, roster }
    */
   function buildAggregates(cfgIn, athletes, scores) {
     var cfg = normalizeConfig(cfgIn);
@@ -309,6 +311,7 @@ var GymCore = (function () {
 
     var lastUpdate = 0;
     var scoredCount = 0;
+    var news = [], scoredBibs = {};
     scores.forEach(function (s) {
       var a = byBib[String(s.bib).trim()];
       if (!a) return;
@@ -380,6 +383,14 @@ var GymCore = (function () {
         assignRanks(rows, function (x) { return x.st === 'OK'; }, tieCmp);
         evRanks[ev.code] = {};
         rows.forEach(function (r) { evRanks[ev.code][r.bib] = r.rank; delete r._t; delete r._e; delete r._d; });
+        var aaRank = {};
+        aa.forEach(function (x) { aaRank[x.bib] = x.rank; });
+        rows.forEach(function (r) {
+          if (r.st !== 'OK') return;
+          (scoredBibs[ev.code] = scoredBibs[ev.code] || []).push(r.bib);
+          var at = new Date(byBib[r.bib].scores[ev.code].updatedAt || 0).getTime() || 0;
+          news.push({ bib: r.bib, name: r.name, aff: r.aff, event: ev.code, at: at, t: r.t, d: r.d, e: r.e, nd: r.nd, sb: r.sb, r: r.rank, ar: aaRank[r.bib] });
+        });
         out['ev_' + ev.code] = rows;
       });
 
@@ -443,6 +454,10 @@ var GymCore = (function () {
       out['aa_' + g] = aa;
       out['team_' + g] = teams;
     });
+
+    // 速報の「得点速報」表示用：新しい順に RECENT_MAX 件と、得点済みの一覧（新着と訂正の見分けに使う）
+    news.sort(function (x, y) { return y.at - x.at; });
+    out.recent = { items: news.slice(0, RECENT_MAX), scored: scoredBibs };
 
     out.roster = roster;
     var groupList = Object.keys(groups).sort(cmpBib).map(function (k) { return { name: k, M: groups[k].M, F: groups[k].F, squads: Object.keys(groups[k].squads).sort(cmpBib) }; });
