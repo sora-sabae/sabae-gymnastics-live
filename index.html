@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0f2342">
   <!-- 端末のダークモードに関係なく、常に同じ配色で表示する -->
   <meta name="color-scheme" content="only light">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='11' fill='%230f2342'/%3E%3Cg fill='%23ff8a3d' fill-opacity='.28' stroke='%23ff8a3d' stroke-width='3.400' stroke-linecap='round'%3E%3Cpath d='M9 17h9.500a2.500 2.500 0 0 1 2.500 2.500V22a7 7 0 0 1-14.500 0v-2.500A2.500 2.500 0 0 1 9 17zM29.500 17H39a2.500 2.500 0 0 1 2.500 2.500V22A7 7 0 0 1 27 22v-2.500a2.500 2.500 0 0 1 2.500-2.500z'/%3E%3Cpath fill='none' d='M21 20.500q3-2.500 6 0'/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='115' fill='%230f2342'/%3E%3Cg transform='translate(58 166) scale(1.8)'%3E%3Ccircle cx='50' cy='50' r='41' fill='none' stroke='%23fff' stroke-width='18'/%3E%3Cpath d='M89 40Q110 20 131 40' fill='none' stroke='%23fff' stroke-width='18'/%3E%3Ccircle cx='170' cy='50' r='50' fill='%23ff8a3d'/%3E%3C/g%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Sora:wght@700;800&display=swap">
@@ -72,15 +72,15 @@
 
     /* ---------- header ---------- */
     .app-header { position: sticky; top: 0; z-index: 30; background: var(--swing) right -70px top -120px / 300px no-repeat, var(--deep); color: #fff; }
-    .megane { display: block; fill: none; stroke: var(--lens); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-    #megane .tint { fill: var(--lens); fill-opacity: .26; }
-    #megane .glint { stroke: #fff; stroke-opacity: .85; stroke-width: 1.3; }
+    .sora-mark, .sora-word, .sora-logo { display: block; }
+    .sora-logo { fill: currentColor; fill-rule: evenodd; }
+    .sora-word { width: 3.04em; height: .77em; fill: currentColor; fill-rule: evenodd; }
     .hdr-inner { max-width: 960px; margin: 0 auto; padding: 10px 14px 8px; }
     .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
     .logo { flex: 0 0 auto; }
-    .logo .megane { width: 54px; height: 22px; }
+    .logo .sora-mark { width: 54px; height: 22px; }
     .brand-text { min-width: 0; }
-    .brand-title { font: 800 1.15rem/1.2 var(--brand); }
+    .brand-title { padding: 2px 0 4px; font: 800 1.15rem/1.2 var(--brand); }
     .brand-sub { font-size: .8rem; color: #c3d0e0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .badge-demo { margin-left: auto; flex: 0 0 auto; background: #fde68a; color: #78350f; font-size: .7rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
     .nav { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; margin-top: 8px; padding: 4px; border-radius: 12px; background: rgba(255,255,255,.1); }
@@ -269,7 +269,7 @@
     .lv-hero { background: var(--swing) right -96px top -112px / 330px no-repeat, var(--deep); color: #fff; padding: 12px 0 12px; overflow: hidden; }
     .lv-top { display: flex; align-items: center; gap: 10px; }
     .lv-top .badge-demo { margin-left: auto; }
-    .lv-top > .megane { flex: 0 0 auto; width: 53px; height: 22px; }
+    .lv-top > .sora-mark { flex: 0 0 auto; width: 53px; height: 22px; }
     .lv-mark { white-space: nowrap; font: 800 1.45rem/1 var(--brand); letter-spacing: -.01em; }
     .lv-mark small { display: block; margin-top: 4px; font: 500 .7rem/1.1 "Inter", system-ui, sans-serif; letter-spacing: 0; color: #c3d0e0; }
     .lv-hero h1 { font-size: clamp(1.25rem, 5.4vw, 1.65rem); line-height: 1.3; font-weight: 800; margin: 10px 0 0; text-wrap: balance; word-break: auto-phrase; }
@@ -376,7 +376,7 @@
       .lv-hero { padding: 20px 0; background-size: 620px, auto; background-position: calc(50% - 30px) 42%, 0 0; }
       .lv-hero .lv-wrap { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 32px; align-items: center; }
       .lv-top { gap: 14px; }
-      .lv-top > .megane { width: 72px; height: 30px; }
+      .lv-top > .sora-mark { width: 72px; height: 30px; }
       .lv-mark { font-size: 2rem; }
       .lv-mark small { font-size: .88rem; }
       .lv-top .badge-demo { margin-left: 0; }
@@ -488,10 +488,11 @@
 
     /* ---------- print / 帳票 ---------- */
     .sheet { background: #fff; color: #000; border-radius: 6px; padding: 12px; border: 1px solid var(--line); }
-    .ph { border-bottom: 3px solid var(--navy); padding-bottom: 6px; margin-bottom: 8px; }
+    .ph { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; border-bottom: 3px solid var(--navy); padding-bottom: 6px; margin-bottom: 8px; }
+    .ph .sora-logo { flex: 0 0 auto; width: 118px; height: 18px; margin-top: 4px; color: var(--navy); }
     .ph .t { font-size: 1.15rem; font-weight: 800; color: var(--navy); }
     .ph .m { font-size: .72rem; color: #334155; display: flex; flex-wrap: wrap; gap: 2px 12px; }
-    .pblock { margin-bottom: 14px; break-inside: avoid-page; }
+    .pblock { margin-bottom: 14px; }   /* 区分ごとに改ページせず、続けて出す */
     .pblock h3 { font-size: .92rem; margin: 10px 0 4px; padding: 4px 8px; background: var(--navy); color: #fff; border-left: 6px solid var(--orange); break-after: avoid; }
     table.pt { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: .66rem; }
     table.pt th, table.pt td { border: 1px solid #cbd5e1; padding: 2px 3px; text-align: center; vertical-align: middle; overflow: hidden; }
@@ -504,10 +505,10 @@
     table.pt.aa td .s2 { font-size: .6rem; line-height: 1.35; }
     table.pt tr { break-inside: avoid; page-break-inside: avoid; }
     table.pt thead { display: table-header-group; }
+    table.pt tbody tr:first-child { break-before: avoid; }   /* 見出しだけがページの下に残らないように */
     table.pt td.tot { font-weight: 800; }
     table.pt tr.adopted td { background: #fff7ed; }
     .team-blk { border: 1px solid #cbd5e1; margin-bottom: 6px; break-inside: avoid; page-break-inside: avoid; }
-    .page-break { break-before: page; page-break-before: always; }
 
     @media print {
       body { background: #fff !important; color: #000; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -520,17 +521,15 @@
 </head>
 <body>
   <!-- メガネマーク（上部・ロゴで共用） -->
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="megane" viewBox="0 0 48 20">
-    <path class="tint" d="M5.500 3h13A2.500 2.500 0 0 1 21 5.500V8A9 9 0 0 1 3 8V5.500A2.500 2.500 0 0 1 5.500 3zM29.500 3h13A2.500 2.500 0 0 1 45 5.500V8A9 9 0 0 1 27 8V5.500A2.500 2.500 0 0 1 29.500 3z"/>
-    <path d="M21 7q3-3 6 0M3 6H1.200M45 6h1.800"/>
-    <path class="glint" d="M7.500 11.500l5-5M31.500 11.500l5-5"/>
-  </symbol></svg>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="sora-mark" viewBox="0 0 220 100"><circle cx="50" cy="50" r="42" fill="none" stroke="currentColor" stroke-width="16"/><path d="M30 58L56 32" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round"/><path d="M89 40Q110 20 131 40" fill="none" stroke="currentColor" stroke-width="14"/><circle cx="170" cy="50" r="50" fill="#ff8a3d"/></symbol>
+    <symbol id="sora-word" viewBox="0 0 395 100"><path d="M72 10H31A20 20 0 0 0 31 50H51A20 20 0 0 1 51 90H8M183 50A40 40 0 1 1 103 50A40 40 0 1 1 183 50Z" fill="none" stroke="currentColor" stroke-width="20"/><path d="M209 0H257A32 32 0 0 1 257 64H229V100H209ZM229 20V44H256A12 12 0 0 0 256 20Z"/><path d="M241 58H264L291 100H267Z"/><path d="M333 0H357L395 100H373L365.500 79H324.500L317 100H295ZM345 22L331.500 60H358.500Z"/></symbol>
+    <symbol id="sora-logo" viewBox="0 0 657 100"><use href="#sora-mark" width="220" height="100"/><use href="#sora-word" x="262" width="395" height="100"/></symbol></svg>
   <header class="app-header no-print">
     <div class="hdr-inner">
       <div class="brand">
-        <div class="logo"><svg class="megane" viewBox="0 0 48 20" aria-hidden="true"><use href="#megane"/></svg></div>
+        <div class="logo"><svg class="sora-mark" viewBox="0 0 220 100" aria-hidden="true"><use href="#sora-mark"/></svg></div>
         <div class="brand-text">
-          <div class="brand-title">SORA</div>
+          <div class="brand-title"><svg class="sora-word" viewBox="0 0 395 100" role="img" aria-label="SORA"><use href="#sora-word"/></svg></div>
           <div class="brand-sub" id="hdr-comp">読み込み中…</div>
         </div>
         <span class="badge-demo hidden" id="demo-badge">デモモード</span>

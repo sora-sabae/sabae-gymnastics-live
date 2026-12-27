@@ -511,7 +511,7 @@
       root = el;
       el.innerHTML =
         '<section class="lv-hero no-print"><div class="lv-wrap"><div>' +
-        '  <div class="lv-top"><svg class="megane" viewBox="0 0 48 20" aria-hidden="true"><use href="#megane"/></svg><span class="lv-mark">SORA<small>Sabae Online Results App</small></span>' + (isDemo() ? '<span class="badge-demo">デモ</span>' : '') + '</div>' +
+        '  <div class="lv-top"><svg class="sora-mark" viewBox="0 0 220 100" aria-hidden="true"><use href="#sora-mark"/></svg><span class="lv-mark"><svg class="sora-word" viewBox="0 0 395 100" role="img" aria-label="SORA"><use href="#sora-word"/></svg><small>Sabae Online Results App</small></span>' + (isDemo() ? '<span class="badge-demo">デモ</span>' : '') + '</div>' +
         '  <h1 id="lv-comp">体操競技大会</h1><p class="lv-meta" id="lv-meta"></p></div>' +
         '  <div class="lv-glasses" id="live-gender" role="group" aria-label="男子・女子の切り替え">' +
         '    <button data-v="M">男子<small></small></button><span class="lv-bridge" aria-hidden="true"></span><button data-v="F">女子<small></small></button>' +
@@ -1232,7 +1232,7 @@
   // ==================================================================
   var Print = (function () {
     var root;
-    var opts = lsGet(LS.print, { aa: true, ev: true, team: true, gender: 'both', events: [], orient: 'landscape', breakEach: false });
+    var opts = lsGet(LS.print, { aa: true, ev: true, team: true, gender: 'both', events: [], orient: 'landscape' });
 
     function mount(el) {
       root = el;
@@ -1243,12 +1243,11 @@
         '<div><div class="small muted" style="font-weight:700">カテゴリ</div><div class="seg" id="p-gender"><button data-v="M">男子</button><button data-v="F">女子</button><button data-v="both">両方</button></div></div>' +
         '<div id="p-ev-wrap"><div class="small muted" style="font-weight:700">種目（種目別）</div><div class="chips" id="p-events"></div></div>' +
         '<div><div class="small muted" style="font-weight:700">用紙向き</div><div class="seg" id="p-orient"><button data-v="landscape">A4 横</button><button data-v="portrait">A4 縦</button></div></div>' +
-        chk('p-break', '区分ごとに改ページ', opts.breakEach) +
         '<div class="grid2"><button class="btn ghost" id="p-reload">プレビュー更新</button><button class="btn orange" id="p-print">印刷 / PDF保存</button></div>' +
         '<div class="small muted">印刷ダイアログで「送信先：PDFに保存」を選ぶとPDFファイルになります。背景色が出ない場合は「背景のグラフィック」をONにしてください。</div>' +
         '</div></div>' +
         '<div id="p-sheet" class="sheet"><div class="empty">読み込み中…</div></div>';
-      $('#p-aa', el).onchange = $('#p-ev', el).onchange = $('#p-team', el).onchange = $('#p-break', el).onchange = function () { readOpts(); render(); };
+      $('#p-aa', el).onchange = $('#p-ev', el).onchange = $('#p-team', el).onchange = function () { readOpts(); render(); };
       $('#p-gender', el).onclick = function (e) { if (e.target.dataset.v) { opts.gender = e.target.dataset.v; sync(); render(); } };
       $('#p-orient', el).onclick = function (e) { if (e.target.dataset.v) { opts.orient = e.target.dataset.v; sync(); render(); } };
       $('#p-events', el).onclick = function (e) {
@@ -1264,7 +1263,7 @@
     }
     function chk(id, label, on) { return '<label class="check" style="margin-right:12px"><input type="checkbox" id="' + id + '" ' + (on ? 'checked' : '') + '>' + label + '</label>'; }
     function readOpts() {
-      opts.aa = $('#p-aa', root).checked; opts.ev = $('#p-ev', root).checked; opts.team = $('#p-team', root).checked; opts.breakEach = $('#p-break', root).checked;
+      opts.aa = $('#p-aa', root).checked; opts.ev = $('#p-ev', root).checked; opts.team = $('#p-team', root).checked;
       lsSet(LS.print, opts);
     }
     function genders() { return opts.gender === 'both' ? ['M', 'F'] : [opts.gender]; }
@@ -1365,16 +1364,14 @@
         }
       });
       var now = new Date();
-      var header = '<div class="ph"><div class="t">' + esc(m.compName) + '</div><div class="m">' +
+      var header = '<div class="ph"><div><div class="t">' + esc(m.compName) + '</div><div class="m">' +
         (m.compDate ? '<span>開催日：' + esc(m.compDate) + '</span>' : '') +
         '<span>ルール：' + esc(m.ruleLabel) + '</span>' +
         '<span>E計算方式：' + esc(m.eMethodLabel) + '（審判' + m.eJudges + '名）</span>' +
         '<span>丸め：小数第' + dg + '位（' + esc(C.LABELS.roundMode[m.roundMode]) + '）</span>' +
         (m.rule === 'HS' ? '<span>高校加点：' + esc(C.LABELS.hsBonusMode[m.hsBonusMode]) + '</span>' : '') +
-        '<span>出力日時：' + fmtDateTime(now) + '</span></div></div>';
-      var html = blocks.length ? blocks.map(function (b, i) {
-        return (i > 0 && opts.breakEach ? '<div class="page-break"></div>' : '') + b;
-      }).join('') : '<div class="empty">出力対象のデータがありません</div>';
+        '<span>出力日時：' + fmtDateTime(now) + '</span></div></div><svg class="sora-logo" viewBox="0 0 657 100" role="img" aria-label="SORA"><use href="#sora-logo"/></svg></div>';
+      var html = blocks.length ? blocks.join('') : '<div class="empty">出力対象のデータがありません</div>';
       $('#p-sheet', root).innerHTML = header + html;
     }
     return { mount: mount };
