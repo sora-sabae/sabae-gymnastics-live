@@ -283,7 +283,7 @@ var GymCore = (function () {
 
   /**
    * @param {Object} cfgIn 設定
-   * @param {Array} athletes [{bib,name,affiliation,gender,team_name,group,squad}]（group＝班、squad＝班の中の組）
+   * @param {Array} athletes [{bib,name,affiliation,gender,team_entry,group,squad}]（team_entry＝団体登録、group＝班、squad＝班の中の組）
    * @param {Array} scores [{bib,event,status,d,judges,eDirect,nd,sb,hb,updatedAt}]（生入力）
    * @return {Object} { meta, aa_M, aa_F, ev_M_FX..., team_M, team_F, recent, roster }
    */
@@ -298,7 +298,7 @@ var GymCore = (function () {
       if (!g || isBlank(a.bib)) return;
       var rec = {
         bib: String(a.bib).trim(), name: String(a.name || ''), aff: String(a.affiliation || ''),
-        gender: g, team: String(a.team_name || '').trim(), group: String(a.group || '').trim(), squad: String(a.squad || '').trim(), scores: {}
+        gender: g, team: isTeamEntry(a.team_entry) ? teamKey(a.affiliation) : '', group: String(a.group || '').trim(), squad: String(a.squad || '').trim(), scores: {}
       };
       byBib[rec.bib] = rec;
       roster.push({ bib: rec.bib, name: rec.name, aff: rec.aff, gender: g, team: rec.team, group: rec.group, squad: rec.squad });
@@ -398,7 +398,7 @@ var GymCore = (function () {
         evs.forEach(function (ev) { if (x.ev[ev.code] && evRanks[ev.code][x.bib]) x.ev[ev.code].r = evRanks[ev.code][x.bib]; });
       });
 
-      // ---- 団体
+      // ---- 団体（団体登録した同じ所属の選手で1チーム。登録の有無は個人総合・種目別に影響しない）
       var teams = [];
       if (cfg.teamEnabled) {
         var tmap = {};
@@ -437,7 +437,7 @@ var GymCore = (function () {
             });
           }
           teams.push({
-            team: name,
+            team: members[0].aff.trim(),
             total: any ? fromMicro(total) : null, _t: total, any: any,
             members: members.map(function (m) { return { bib: m.bib, name: m.name, aff: m.aff }; }),
             ev: evOut, warn: warn
@@ -516,6 +516,14 @@ var GymCore = (function () {
     return '';
   }
 
+  /** 名簿の「団体登録」欄：○ など何か書いてあれば登録、空欄や ×・なし・個人 などは登録なし（旧「団体名」欄の名前も登録として扱う） */
+  function isTeamEntry(v) {
+    var s = String(v === undefined || v === null ? '' : v).normalize('NFKC').trim().toLowerCase();
+    return s !== '' && ['×', '✕', '✖', 'x', '-', '‐', '−', 'ー', '―', 'なし', '無', '無し', '個人', '個人のみ', '未登録', '不参加', 'いいえ', 'false', '0', 'no', 'n', 'off'].indexOf(s) < 0;
+  }
+  /** 所属が同じかどうかの比較用（空白と全角・半角の違いは無視する） */
+  function teamKey(aff) { return String(aff || '').normalize('NFKC').replace(/\s+/g, ''); }
+
   /** 名簿検証（CSV取込プレビュー・GAS側確定時の両方で使用） */
   function validateRoster(rows) {
     var errors = [], warnings = [], seen = {}, ok = [];
@@ -530,12 +538,14 @@ var GymCore = (function () {
       if (!g) e.push('性別が不正（' + (r.gender || '空') + '）');
       if (!String(r.group || '').trim()) warnings.push(line + '行目: 班が未入力（班別入力の対象外になります）');
       if (String(r.squad || '').trim() && !String(r.group || '').trim()) warnings.push(line + '行目: 組があるのに班が未入力');
+      var entry = isTeamEntry(r.team_entry !== undefined ? r.team_entry : r.team_name);
+      if (entry && !teamKey(r.affiliation)) warnings.push(line + '行目: 団体登録がありますが所属が未入力（団体の集計に入りません）');
       if (bib && seen[bib]) e.push('ゼッケン重複（' + seen[bib] + '行目と重複）');
       if (bib && !seen[bib]) seen[bib] = line;
       if (e.length) errors.push(line + '行目: ' + e.join(' / '));
       else ok.push({
         bib: bib, name: name, affiliation: String(r.affiliation || '').trim(), gender: g,
-        team_name: String(r.team_name || '').trim(), group: String(r.group || '').trim(), squad: String(r.squad || '').trim()
+        team_entry: entry ? '○' : '', group: String(r.group || '').trim(), squad: String(r.squad || '').trim()
       });
     });
     return {
@@ -565,6 +575,7 @@ var GymCore = (function () {
     buildAggregates: buildAggregates,
     normGender: normGender,
     validateRoster: validateRoster,
+    isTeamEntry: isTeamEntry,
     cmpBib: cmpBib,
     sortBySquad: sortBySquad
   };

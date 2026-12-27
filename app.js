@@ -277,7 +277,7 @@
           var sch = schools[i % schools.length];
           list.push({
             bib: String(bib++), name: sei[(i * 7 + (g === 'F' ? 3 : 0)) % sei.length] + ' ' + mei[g][i % 10], affiliation: sch, gender: g,
-            team_name: i < 40 ? sch : '', group: String((i % (g === 'M' ? 6 : 4)) + 1) + '班', squad: String(Math.floor(i / (g === 'M' ? 6 : 4)) % 2 + 1) + '組'
+            team_entry: i < 40 ? '○' : '', group: String((i % (g === 'M' ? 6 : 4)) + 1) + '班', squad: String(Math.floor(i / (g === 'M' ? 6 : 4)) % 2 + 1) + '組'
           });
         }
       });
@@ -647,7 +647,7 @@
         if (!teams.length) { body.innerHTML = none('団体のデータはまだありません'); return; }
         var tev = state.meta.teamMode === 'aa' ? [] : evs;
         names = tev.map(evName);
-        html = '<p class="lv-rule">' + '1チーム' + state.meta.teamSize + '名まで出場。' + (state.meta.teamMode === 'aa' ? '個人総合' : '種目ごと') + 'の上位' + state.meta.teamBestN + '名の得点を合計します</p>' + cols('チーム', names, '合計') +
+        html = '<p class="lv-rule">' + '団体登録した同じ所属の選手で1チーム（' + state.meta.teamSize + '名まで出場）。' + (state.meta.teamMode === 'aa' ? '個人総合' : '種目ごと') + 'の上位' + state.meta.teamBestN + '名の得点を合計します</p>' + cols('チーム', names, '合計') +
           teams.map(function (t) {
             ids.push(t.team);
             return row(t.rank, t.team, '', '<span>' + t.members.length + '名</span>' + (t.warn.length ? '<span class="tag warn">' + esc(t.warn.join(' ')) + '</span>' : ''), f(t.total, dg), '',
@@ -1471,7 +1471,7 @@
         '<label class="fld">種目別の同点処理' + sel('c-tieBreak', c.tieBreak, C.LABELS.tieBreak) + '</label>' +
         '<div><div class="fld">男子 実施種目</div><div class="row">' + evChecks('M') + '</div></div>' +
         '<div><div class="fld">女子 実施種目</div><div class="row">' + evChecks('F') + '</div></div>' +
-        '<label class="check"><input type="checkbox" id="c-teamEnabled" ' + (c.teamEnabled ? 'checked' : '') + '>団体戦を集計する（名簿の「団体名」単位）</label>' +
+        '<label class="check"><input type="checkbox" id="c-teamEnabled" ' + (c.teamEnabled ? 'checked' : '') + '>団体戦を集計する（名簿の「団体登録」が○の、同じ所属の選手で1チーム）</label>' +
         '<div class="grid3"><label class="fld">出場人数<input type="number" id="c-teamSize" min="1" max="20" value="' + c.teamSize + '"></label>' +
         '<label class="fld">採用 BEST N<input type="number" id="c-teamBestN" min="1" max="20" value="' + c.teamBestN + '"></label>' +
         '<label class="fld">速報更新(秒)<input type="number" id="c-liveInterval" min="30" max="60" value="' + c.liveInterval + '"></label></div>' +
@@ -1482,7 +1482,7 @@
 
         // ---- CSV取込
         '<details class="card" ' + (info.rosterCount ? '' : 'open') + '><summary>CSV名簿一括取込</summary><div class="stack">' +
-        '<div class="small">列：<b>ゼッケン, 氏名, 所属, 性別, 団体名, 班, 組</b>（性別は 男子/女子・男/女・M/F。組＝班の中の小区分、空欄可）。UTF-8（BOM付き）/ Shift-JIS 対応。<br>スプレッドシートの「名簿」シートに直接入力しても登録できます。</div>' +
+        '<div class="small">列：<b>ゼッケン, 氏名, 所属, 性別, 団体登録, 班, 組</b>（性別は 男子/女子・男/女・M/F。団体登録＝団体に登録する選手は ○、個人のみは空欄。組＝班の中の小区分、空欄可）。UTF-8（BOM付き）/ Shift-JIS 対応。<br>スプレッドシートの「名簿」シートに直接入力しても登録できます。</div>' +
         '<button class="btn ghost block" id="csv-tpl">テンプレートCSVをダウンロード</button>' +
         '<div class="grid2"><label class="fld">文字コード' + sel('csv-enc', 'auto', { auto: '自動判定', 'utf-8': 'UTF-8', shift_jis: 'Shift-JIS' }) + '</label>' +
         '<label class="fld">取込方法' + sel('csv-mode', 'replace', { replace: '全件置換', append: '追加' }) + '</label></div>' +
@@ -1605,8 +1605,8 @@
 
     // ---------------- CSV
     function downloadTemplate() {
-      var csv = ['ゼッケン,氏名,所属,性別,団体名,班,組', '101,山田 太郎,〇〇高校,男子,〇〇高校,1班,1組', '102,佐藤 次郎,〇〇高校,男子,〇〇高校,1班,1組',
-        '103,田中 三郎,△△高校,男子,,1班,2組', '201,鈴木 花子,△△高校,女子,△△高校,2班,1組', '202,高橋 美咲,□□クラブ,女子,,2班,2組'].join(String.fromCharCode(13, 10)) + String.fromCharCode(13, 10);
+      var csv = ['ゼッケン,氏名,所属,性別,団体登録,班,組', '101,山田 太郎,〇〇高校,男子,○,1班,1組', '102,佐藤 次郎,〇〇高校,男子,○,1班,1組',
+        '103,田中 三郎,△△高校,男子,,1班,2組', '201,鈴木 花子,△△高校,女子,○,2班,1組', '202,高橋 美咲,□□クラブ,女子,,2班,2組'].join(String.fromCharCode(13, 10)) + String.fromCharCode(13, 10);
       var blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' });
       var a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
@@ -1649,7 +1649,7 @@
 
     var HEADER_ALIAS = {
       bib: ['bib', 'ゼッケン', 'no', 'no.', '番号'], name: ['name', '氏名', '名前', '選手名'], affiliation: ['affiliation', '所属', '学校', '学校名'],
-      gender: ['gender', '性別', '男女'], team_name: ['team_name', 'team', '団体名', 'チーム'], group: ['group', '班', 'ローテーション', 'rotation'],
+      gender: ['gender', '性別', '男女'], team_entry: ['team_entry', '団体登録', '団体', '団体名', 'team_name', 'team', 'チーム'], group: ['group', '班', 'ローテーション', 'rotation'],
       squad: ['squad', '組', 'kumi', 'heat']
     };
 
@@ -1687,7 +1687,7 @@
       v.ok.forEach(function (a) {
         var gk = (a.group || '(班未設定)') + (a.squad ? ' ' + a.squad : '');
         groups[gk] = (groups[gk] || 0) + 1;
-        if (a.team_name) teams[a.gender + ':' + a.team_name] = (teams[a.gender + ':' + a.team_name] || 0) + 1;
+        if (a.team_entry && a.affiliation) { var tk = a.gender + ':' + a.affiliation; teams[tk] = (teams[tk] || 0) + 1; }
       });
       el.innerHTML =
         '<div class="stack"><div class="' + (v.errors.length ? 'errbox' : 'okbox') + '">' + esc(v.fileName) + '（' + esc(v.enc) + '）<br>' +
@@ -1696,9 +1696,9 @@
         (v.errors.length ? '<div class="errbox">' + v.errors.slice(0, 30).map(esc).join('<br>') + (v.errors.length > 30 ? '<br>…他' + (v.errors.length - 30) + '件' : '') + '</div>' : '') +
         (v.warnings.length ? '<div class="warnbox">' + v.warnings.slice(0, 15).map(esc).join('<br>') + (v.warnings.length > 15 ? '<br>…他' + (v.warnings.length - 15) + '件' : '') + '</div>' : '') +
         '<div class="small"><b>班・組別人数：</b>' + Object.keys(groups).sort(C.cmpBib).map(function (k) { return esc(k) + ' ' + groups[k] + '名'; }).join(' ／ ') + '</div>' +
-        '<div class="small"><b>団体：</b>' + (Object.keys(teams).length ? Object.keys(teams).map(function (k) { var p = k.split(':'); return C.GENDER_LABEL[p[0]] + ' ' + esc(p.slice(1).join(':')) + ' ' + teams[k] + '名'; }).join(' ／ ') : 'なし') + '</div>' +
+        '<div class="small"><b>団体登録：</b>' + (Object.keys(teams).length ? Object.keys(teams).map(function (k) { var p = k.split(':'); return C.GENDER_LABEL[p[0]] + ' ' + esc(p.slice(1).join(':')) + ' ' + teams[k] + '名'; }).join(' ／ ') : 'なし') + '</div>' +
         '<div class="list">' + v.ok.slice(0, 8).map(function (a) {
-          return '<div class="card ath-item"><div class="bib">' + esc(a.bib) + '</div><div class="who"><div class="nm">' + esc(a.name) + ' <span class="tag">' + C.GENDER_LABEL[a.gender] + '</span></div><div class="af">' + esc(a.affiliation) + ' ・ ' + esc(a.group || '班未設定') + (a.squad ? ' ' + esc(a.squad) : '') + (a.team_name ? ' ・ 団体:' + esc(a.team_name) : '') + '</div></div><div></div></div>';
+          return '<div class="card ath-item"><div class="bib">' + esc(a.bib) + '</div><div class="who"><div class="nm">' + esc(a.name) + ' <span class="tag">' + C.GENDER_LABEL[a.gender] + '</span></div><div class="af">' + esc(a.affiliation) + ' ・ ' + esc(a.group || '班未設定') + (a.squad ? ' ' + esc(a.squad) : '') + (a.team_entry ? ' ・ 団体登録' : '') + '</div></div><div></div></div>';
         }).join('') + (v.ok.length > 8 ? '<div class="small muted">…他 ' + (v.ok.length - 8) + '名</div>' : '') + '</div>' +
         '<button class="btn orange block" id="csv-commit" ' + (v.errors.length || !v.ok.length ? 'disabled' : '') + '>この内容で登録を確定</button></div>';
       var b = $('#csv-commit', root);
