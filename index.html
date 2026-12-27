@@ -4,11 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0f2342">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f2342'/%3E%3Cg fill='none' stroke='%23ff8a3d' stroke-width='2.6'%3E%3Cpath d='M4.500 12h9v4a4.500 4.500 0 0 1-9 0zM18.500 12h9v4a4.500 4.500 0 0 1-9 0zM13.500 13.500q2.500-2 5 0'/%3E%3C/g%3E%3C/svg%3E">
+  <!-- 端末のダークモードに関係なく、常に同じ配色で表示する -->
+  <meta name="color-scheme" content="only light">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='11' fill='%230f2342'/%3E%3Cg fill='%23ff8a3d' fill-opacity='.28' stroke='%23ff8a3d' stroke-width='3.400' stroke-linecap='round'%3E%3Cpath d='M9 17h9.500a2.500 2.500 0 0 1 2.500 2.500V22a7 7 0 0 1-14.500 0v-2.500A2.500 2.500 0 0 1 9 17zM29.500 17H39a2.500 2.500 0 0 1 2.500 2.500V22A7 7 0 0 1 27 22v-2.500a2.500 2.500 0 0 1 2.500-2.500z'/%3E%3Cpath fill='none' d='M21 20.500q3-2.500 6 0'/%3E%3C/g%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&display=swap">
-  <title>SGL | SABAE Gymnastics Live 体操競技 速報</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Sora:wght@700;800&display=swap">
+  <title>SORA | Sabae Online Results App 体操競技 速報</title>
   <script>
     /*
      * ▼ GAS Web アプリの URL（デプロイ後に貼り付け）
@@ -23,26 +25,29 @@
     window.GSP_TOURNAMENTS = {
     };
   </script>
-  <style id="print-page-style">@page { size: A4 portrait; margin: 10mm; }</style>
+  <style id="print-page-style">@page { size: A4 landscape; margin: 10mm; }</style>
   <style>
     :root {
+      color-scheme: only light;
       --navy: #0f2342;
-      --navy-800: #1b365d;
-      --navy-600: #486581;
-      --navy-100: #d9e2ec;
-      --navy-50: #f0f4f8;
-      --orange: #ea580c;
+      --navy-800: #1d3d69;
+      --navy-600: #4a5f7a;
+      --navy-100: #dde5ef;
+      --navy-50: #f1f4f9;
+      --orange: #f97316;
       --orange-600: #c2410c;
-      --orange-50: #fff7ed;
-      --bg: #eef2f7;
-      --line: #d5dde8;
+      --orange-50: #fff4ea;
+      --lens: #ff8a3d;
+      --bg: #f1f4f9;
+      --line: #dce4ee;
       --ok: #15803d;
       --warn: #b45309;
       --err: #b91c1c;
       --gold: #d4a017;
       --silver: #94a3b8;
       --bronze: #b4703c;
-      --radius: 14px;
+      --radius: 16px;
+      --brand: "Sora", "Inter", system-ui, sans-serif;
       --mono: "Roboto Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
     }
     * { box-sizing: border-box; }
@@ -61,35 +66,28 @@
     .credit { text-align: center; font-size: .68rem; color: var(--navy-600); opacity: .7; padding: 18px 12px 24px; letter-spacing: .02em; }
 
     /* ---------- header ---------- */
-    .app-header {
-      position: sticky; top: 0; z-index: 30; background: var(--navy); color: #fff;
-      border-bottom: 4px solid var(--orange); box-shadow: 0 2px 10px rgba(15,35,66,.25);
-    }
+    .app-header { position: sticky; top: 0; z-index: 30; background: var(--navy); color: #fff; }
+    .megane { display: block; fill: none; stroke: var(--lens); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+    #megane .tint { fill: var(--lens); fill-opacity: .26; }
+    #megane .glint { stroke: #fff; stroke-opacity: .85; stroke-width: 1.3; }
     .hdr-inner { max-width: 960px; margin: 0 auto; padding: 10px 14px 8px; }
-    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
-    .logo {
-      width: 36px; height: 36px; flex: 0 0 36px; border-radius: 10px; background: var(--orange);
-      display: grid; place-items: center; font-weight: 800; font-size: 14px; letter-spacing: 0;
-    }
+    .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .logo { flex: 0 0 auto; }
+    .logo .megane { width: 54px; height: 22px; }
     .brand-text { min-width: 0; }
-    .brand-title { font-weight: 800; font-size: 1rem; letter-spacing: .02em; }
-    .brand-sub { font-size: .78rem; opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .brand-title { font: 800 1.15rem/1.2 var(--brand); }
+    .brand-sub { font-size: .8rem; color: #c3d0e0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .badge-demo { margin-left: auto; flex: 0 0 auto; background: #fde68a; color: #78350f; font-size: .7rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
-    .nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
-    .nav button {
-      border: 0; border-radius: 10px; padding: 8px 2px; background: rgba(255,255,255,.08); color: #fff;
-      font-weight: 700; font-size: .85rem; cursor: pointer;
-    }
-    .nav button.active { background: var(--orange); }
+    .nav { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; margin-top: 8px; padding: 4px; border-radius: 12px; background: rgba(255,255,255,.1); }
+    .nav button { min-height: 40px; border: 0; border-radius: 9px; padding: 6px 2px; background: none; color: #fff; font-weight: 700; font-size: .86rem; cursor: pointer; }
+    .nav button.active { background: var(--lens); color: var(--navy); }
 
     /* ---------- layout ---------- */
     main { max-width: 960px; margin: 0 auto; padding: 12px 12px 80px; }
     .card {
-      background: #fff; border-radius: var(--radius); border: 1px solid var(--line);
-      box-shadow: 0 1px 3px rgba(15,35,66,.06); padding: 14px; margin-bottom: 12px;
+      background: #fff; border-radius: var(--radius); border: 1px solid var(--line); padding: 16px; margin-bottom: 12px;
     }
-    .card h2 { font-size: 1.02rem; margin: 0 0 10px; display: flex; align-items: center; gap: 8px; }
-    .card h2::before { content: ""; width: 5px; height: 1.05em; border-radius: 3px; background: var(--orange); }
+    .card h2 { font-size: 1.15rem; margin: 0 0 12px; }
     details.card > summary { cursor: pointer; font-weight: 800; list-style: none; display: flex; align-items: center; gap: 8px; }
     details.card > summary::-webkit-details-marker { display: none; }
     details.card > summary::before { content: "▸"; color: var(--orange); transition: transform .15s; }
@@ -119,7 +117,7 @@
     label.fld { display: block; font-size: .8rem; font-weight: 700; color: var(--navy-600); }
     label.fld > input, label.fld > select, label.fld > textarea { margin-top: 4px; }
     input[type=text], input[type=password], input[type=number], input[type=url], input[type=date], input[type=search], select, textarea {
-      width: 100%; min-width: 0; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 10px; background: #fff;
+      width: 100%; min-width: 0; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 10px; background: #fff; color: var(--navy);
       font-size: 16px; /* iOSズーム防止 */
     }
     input:focus, select:focus, textarea:focus { outline: none; border-color: var(--orange); box-shadow: 0 0 0 3px rgba(234,88,12,.15); }
@@ -131,7 +129,7 @@
       display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 0; border-radius: 10px;
       padding: 11px 16px; font-weight: 800; cursor: pointer; background: var(--navy); color: #fff; min-height: 44px;
     }
-    .btn.orange { background: var(--orange); }
+    .btn.orange { background: var(--lens); color: var(--navy); }
     .btn.ghost { background: var(--navy-50); color: var(--navy); border: 1.5px solid var(--line); }
     .btn.danger { background: var(--err); }
     .btn.block { width: 100%; }
@@ -174,7 +172,7 @@
     .bd-item .s { font-family: var(--mono); font-size: .7rem; color: var(--navy-600); }
     .bd-item.adopted { background: var(--orange-50); outline: 1.5px solid #fdba74; }
     .tag { display: inline-block; font-size: .68rem; font-weight: 800; border-radius: 6px; padding: 1px 6px; background: var(--navy-50); color: var(--navy-600); }
-    .tag.orange { background: var(--orange); color: #fff; }
+    .tag.orange { background: var(--lens); color: var(--navy); }
     .tag.ok { background: #dcfce7; color: var(--ok); }
     .tag.warn { background: #fef3c7; color: var(--warn); }
     .empty { text-align: center; padding: 30px 10px; color: var(--navy-600); }
@@ -198,7 +196,7 @@
     .in-card { padding: 0; overflow: hidden; }
     .grid-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
     table.in-grid { width: 100%; border-collapse: separate; border-spacing: 0; }
-    table.in-grid th { background: var(--navy); color: #fff; font-size: .78rem; font-weight: 800; padding: 8px 4px; text-align: center; white-space: nowrap; }
+    table.in-grid th { background: var(--navy-100); color: var(--navy); font-size: .78rem; font-weight: 800; padding: 8px 4px; text-align: center; white-space: nowrap; }
     table.in-grid td { padding: 5px 3px; border-bottom: 1px solid var(--line); background: #fff; text-align: center; vertical-align: middle; }
     table.in-grid th.c-ath, table.in-grid td.c-ath { position: sticky; left: 0; z-index: 2; text-align: left; padding-left: 10px; min-width: 170px; }
     table.in-grid td.c-ath { box-shadow: 1px 0 0 var(--line); }
@@ -251,51 +249,50 @@
     }
     @media (max-width: 640px) { .in-bar { flex-direction: column; align-items: stretch; } }
 
-    /* ---------- 速報（めがねのまち鯖江：レンズ＝男女の切り替え） ---------- */
-    body.is-live { overflow-x: clip; background: #f3f6fa; --lens: #ff8a3d; --score: "Barlow Semi Condensed", "Inter", "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, sans-serif; }
+    /* ---------- 速報（紺の面にオレンジのメガネ。めがねのまち鯖江） ---------- */
+    body.is-live { overflow-x: clip; --score: "Barlow Semi Condensed", "Inter", "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", Meiryo, sans-serif; }
     .is-live main { max-width: none; padding: 0 0 40px; }
-    .is-live .app-header { position: static; border: 0; box-shadow: none; }
-    .is-live .brand, .is-live.live-only .app-header { display: none; }
+    .is-live .app-header { position: static; }
     .is-live .nav { margin-top: 0; }
-    .is-live button:focus-visible, .is-live summary:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+    .is-live .brand, .is-live.live-only .app-header { display: none; }
+    .is-live button:focus-visible, .is-live summary:focus-visible { outline: 3px solid var(--orange-600); outline-offset: 2px; }
     .lv-wrap { max-width: 820px; margin: 0 auto; padding: 0 16px; }
     .lv-n { font-family: var(--score); font-variant-numeric: tabular-nums; }
 
-    /* 紺の面：めがねフレームの材料、アセテート生地を重ねて磨いた切り口の模様 */
-    .lv-hero, .app-header, .is-live .lv-row.p1 > summary, .nw { background: var(--navy) url(acetate.webp) center / cover; }
-    .is-live .app-header { background: #0c1c36; }
-    .lv-hero { background-image: linear-gradient(#0c1c36, rgba(12,28,54,0) 90px), url(acetate.webp); }
-    .lv-hero { position: relative; color: #fff; padding: 18px 0 34px; overflow: hidden; }
-    .lv-top { display: flex; align-items: center; gap: 12px; font-size: .82rem; color: #c3d0e0; }
-    .lv-mark { display: inline-flex; align-items: center; gap: 8px; color: #fff; font: 700 1.25rem/1 var(--score); letter-spacing: .06em; }
-    .lv-glyph { width: 40px; height: 18px; fill: none; stroke: var(--lens); stroke-width: 2.6; stroke-linejoin: round; }
-    .lv-hero h1 { font-size: clamp(1.55rem, 6.2vw, 2.2rem); line-height: 1.25; font-weight: 800; margin: 22px 0 6px; text-wrap: balance; word-break: auto-phrase; }
-    .lv-meta { margin: 0; display: flex; flex-wrap: wrap; gap: 2px 16px; font-size: .9rem; color: #c3d0e0; }
+    .lv-hero { background: var(--navy); color: #fff; padding: 12px 0 12px; overflow: hidden; }
+    .lv-top { display: flex; align-items: center; gap: 10px; }
+    .lv-top .badge-demo { margin-left: auto; }
+    .lv-top > .megane { flex: 0 0 auto; width: 53px; height: 22px; }
+    .lv-mark { white-space: nowrap; font: 800 1.45rem/1 var(--brand); letter-spacing: -.01em; }
+    .lv-mark small { display: block; margin-top: 4px; font: 500 .7rem/1.1 "Inter", system-ui, sans-serif; letter-spacing: 0; color: #c3d0e0; }
+    .lv-hero h1 { font-size: clamp(1.25rem, 5.4vw, 1.65rem); line-height: 1.3; font-weight: 800; margin: 10px 0 0; text-wrap: balance; word-break: auto-phrase; }
+    .lv-meta { margin: 0; font-size: .84rem; color: #c3d0e0; }
 
-    .lv-glasses { display: flex; justify-content: center; align-items: flex-start; margin-top: 26px; }
+    /* 男女の切り替え：メガネの左レンズ＝男子、右レンズ＝女子 */
+    .lv-glasses { display: flex; justify-content: center; align-items: flex-start; margin-top: 9px; }
     .lv-glasses button {
-      position: relative; width: min(38vw, 210px); height: clamp(88px, 24vw, 116px); padding: 0 0 6px;
-      border: 7px solid var(--orange); border-radius: 24px 24px 50% 50% / 24px 24px 62% 62%;
-      background: #24497a url(acetate.webp) 30% 60% / 300% auto; background-blend-mode: screen; color: #fff; font-weight: 800; font-size: 1.3rem; line-height: 1.2; cursor: pointer; transition: background-color .2s, color .2s;
+      position: relative; width: min(36vw, 136px); height: 44px; padding: 0 0 2px; border: 4px solid var(--lens); border-radius: 13px 13px 50% 50% / 13px 13px 68% 68%;
+      background: var(--navy-800); color: #fff; font-weight: 800; font-size: 1.08rem; line-height: 1.2; cursor: pointer; transition: background-color .2s, color .2s;
     }
-    .lv-glasses small { display: block; font-size: .78rem; font-weight: 600; opacity: .85; min-height: 1.2em; }
-    .lv-glasses small:empty { display: none !important; }
-    .lv-glasses button.active { background: linear-gradient(118deg, transparent 0 22%, rgba(255,255,255,.28) 22% 32%, transparent 32% 37%, rgba(255,255,255,.28) 37% 40%, transparent 40%) var(--lens); color: var(--navy); }
+    .lv-glasses button.active { background: linear-gradient(118deg, transparent 0 20%, rgba(255,255,255,.34) 20% 28%, transparent 28% 32%, rgba(255,255,255,.34) 32% 35%, transparent 35%) var(--lens); color: var(--navy); }
     .lv-glasses button:disabled { color: #9fb3c8; cursor: default; }
     .is-live .lv-glasses button:focus-visible { outline-color: #fff; }
+    .lv-glasses small { margin-left: 5px; font-size: .7rem; font-weight: 600; }
+    .lv-glasses small:empty { display: none; }
     /* つる：レンズの外側から画面の端まで */
-    .lv-glasses button::before { content: ""; position: absolute; top: 8px; width: 100vw; height: 12px; background: var(--orange); }
-    .lv-glasses button:first-child::before { right: calc(100% + 5px); border-radius: 0 4px 4px 0; }
-    .lv-glasses button:last-child::before { left: calc(100% + 5px); border-radius: 4px 0 0 4px; }
-    .lv-bridge { width: min(9vw, 44px); height: 22px; margin: 16px -3px 0; border-top: 7px solid var(--orange); border-radius: 50% 50% 0 0 / 100% 100% 0 0; }
+    .lv-glasses button::before { content: ""; position: absolute; top: 3px; width: 100vw; height: 6px; background: var(--lens); }
+    .lv-glasses button:first-child::before { right: calc(100% + 2px); }
+    .lv-glasses button:last-child::before { left: calc(100% + 2px); }
+    .lv-bridge { width: 26px; height: 12px; margin: 7px -1px 0; border-top: 4px solid var(--lens); border-radius: 50% 50% 0 0 / 100% 100% 0 0; }
 
+    /* 見る順位の切り替え。スクロールしても上に残る */
     .lv-bar { position: sticky; top: 0; z-index: 20; background: #fff; box-shadow: 0 1px 0 var(--line); }
     .lv-tabs { display: grid; grid-template-columns: repeat(3, 1fr); }
-    .lv-tabs button { border: 0; background: none; padding: 14px 4px 11px; border-bottom: 4px solid transparent; font-weight: 800; color: var(--navy-600); cursor: pointer; }
+    .lv-tabs button { min-height: 50px; border: 0; background: none; padding: 4px 4px 0; border-bottom: 4px solid transparent; font-weight: 800; white-space: nowrap; color: var(--navy-600); cursor: pointer; }
     .lv-tabs button.active { color: var(--navy); border-bottom-color: var(--orange); }
-    .lv-events { display: flex; gap: 4px; overflow-x: auto; padding: 8px 0; scrollbar-width: none; }
+    .lv-events { display: flex; gap: 6px; overflow-x: auto; padding: 8px 0 10px; scrollbar-width: none; }
     .lv-events::-webkit-scrollbar { display: none; }
-    .lv-events button { flex: 1 0 auto; min-height: 40px; border: 0; border-radius: 8px; background: none; padding: 6px 8px; font-weight: 700; font-size: .88rem; white-space: nowrap; color: var(--navy-600); cursor: pointer; }
+    .lv-events button { flex: 1 0 auto; min-height: 40px; border: 0; border-radius: 999px; background: var(--navy-50); padding: 6px 13px; font-weight: 700; font-size: .88rem; white-space: nowrap; color: var(--navy); cursor: pointer; }
     .lv-events button.active { background: var(--navy); color: #fff; }
 
     .lv-tools { display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; align-items: center; padding: 16px 0 12px; }
@@ -306,92 +303,104 @@
     .lv-refresh { border: 0; background: none; color: var(--orange-600); font-weight: 800; font-size: .88rem; min-height: 40px; padding: 0 2px; cursor: pointer; }
     .lv-refresh:disabled { opacity: .5; }
 
-    .lv-list { background: #fff; border-radius: 6px; overflow: hidden; border: 1px solid var(--line); }
-    .lv-row + .lv-row { border-top: 1px solid #e4eaf1; }
+    .lv-list { background: #fff; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); }
+    .lv-row + .lv-row { border-top: 1px solid var(--line); }
     .is-live .lv-row > summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 46px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 11px 14px 11px 12px; }
     .is-live .lv-row > summary::-webkit-details-marker { display: none; }
     .is-live .lv-row > summary:focus-visible { outline-offset: -3px; }
-    .lv-row[open] > summary { background: #f3f6fa; }
+    .lv-row[open] > summary { background: var(--navy-50); }
     .lv-rank { height: 34px; display: grid; place-items: center; font: 700 1.3rem/1 var(--score); font-variant-numeric: tabular-nums; }
     .lv-rank.none { color: var(--navy-600); }
-    .p1 .lv-rank, .p2 .lv-rank, .p3 .lv-rank { height: 36px; border-radius: 9px 9px 50% 50% / 9px 9px 62% 62%; background: #f2c14e; color: var(--navy); }
-    .p2 .lv-rank { background: #c5d0dc; }
-    .p3 .lv-rank { background: #dd9f70; }
+    .p1 .lv-rank, .p2 .lv-rank, .p3 .lv-rank { width: 36px; height: 36px; margin: 0 auto; border-radius: 50%; background: var(--navy); color: #fff; }
+    .p2 .lv-rank { background: #c9d4e1; color: var(--navy); }
+    .p3 .lv-rank { background: #ecb48c; color: var(--navy); }
     .lv-who { min-width: 0; display: grid; }
     .lv-name { font-weight: 800; font-size: 1.06rem; line-height: 1.35; }
     .lv-aff { display: flex; flex-wrap: wrap; gap: 0 10px; font-size: .82rem; color: var(--navy-600); }
     .lv-score { text-align: right; display: grid; justify-items: end; }
     .lv-score > .lv-n { font-weight: 700; font-size: 1.6rem; line-height: 1.1; }
     .lv-de, .lv-prog { font-size: .74rem; color: var(--navy-600); font-variant-numeric: tabular-nums; }
+    /* 「D 5.2」「E 8.200」は途中で改行せず、項目の間だけで折り返す */
+    .part, .nw-de > span { white-space: nowrap; }
+    .parts { display: flex; flex-wrap: wrap; gap: 0 9px; }
+    .lv-de.parts { justify-content: flex-end; }
     .lv-prog { display: flex; align-items: center; gap: 6px; }
     .lv-dots { display: flex; gap: 2px; }
     .lv-dots i { width: 6px; height: 6px; border-radius: 1px; background: #d3dce7; }
     .lv-dots i.on { background: var(--orange); }
-    /* 首位の行だけ紺地で大きく */
-    .is-live .lv-row.p1 > summary { background-position: 80% 30%; color: #fff; padding-top: 16px; padding-bottom: 16px; }
+    /* 首位の行だけオレンジで大きく */
+    .is-live .lv-row.p1 > summary { background: var(--lens); padding-top: 16px; padding-bottom: 16px; }
     .p1 .lv-name { font-size: 1.22rem; }
-    .p1 .lv-score > .lv-n { font-size: 2.1rem; color: var(--lens); }
-    .p1 .lv-aff, .p1 .lv-de, .p1 .lv-prog { color: #c3d0e0; }
-    .p1 .lv-dots i { background: #48658a; }
-    .p1 .lv-dots i.on { background: var(--lens); }
-    .is-live .bd { margin: 0; border: 0; padding: 12px; background: #f3f6fa; }
-    .is-live .bd-item { background: #fff; border-radius: 6px; padding: 8px 10px; }
+    .p1 .lv-score > .lv-n { font-size: 2.1rem; }
+    .p1 .lv-aff, .p1 .lv-de, .p1 .lv-prog, .is-live .p1 .lv-cell small { color: var(--navy); }
+    .p1 .lv-dots i { background: rgba(255,255,255,.55); }
+    .p1 .lv-dots i.on { background: var(--navy); }
+    .is-live .bd { margin: 0; border: 0; padding: 12px; background: var(--navy-50); }
+    .is-live .bd-item { background: #fff; border-radius: 10px; padding: 8px 10px; }
     .is-live .bd-item .v { font-family: var(--score); font-size: 1.25rem; font-weight: 700; line-height: 1.25; font-variant-numeric: tabular-nums; }
     .is-live .bd-item .s { font-family: inherit; font-size: .75rem; }
     .lv-members, .lv-rule { margin: 0; padding: 10px 14px; font-size: .82rem; color: var(--navy-600); }
-    .lv-members { background: #f3f6fa; padding-top: 0; }
-    .lv-rule { border-bottom: 1px solid #e4eaf1; }
+    .lv-members { background: var(--navy-50); padding-top: 0; }
+    .lv-rule { border-bottom: 1px solid var(--line); }
     .lv-cell, .lv-cols { display: none; }
 
-    /* スマホ：上部を低くして、得点を早く見せる */
+    /* スマホの個人総合：1人2行に収める。班・組と種目数の文字は、行を開いたときに出す */
     @media (max-width: 739.9px) {
-      .lv-hero { padding: 12px 0 14px; }
-      .lv-top { font-size: .74rem; }
-      .lv-mark { font-size: 1.05rem; }
-      .lv-glyph { width: 32px; height: 15px; }
-      .lv-hero h1 { font-size: clamp(1.2rem, 5.4vw, 1.6rem); margin: 8px 0 1px; }
-      .lv-meta { font-size: .8rem; }
-      .lv-glasses { margin-top: 10px; }
-      .lv-glasses button { width: 116px; height: 50px; padding: 0 0 3px; border-width: 5px; border-radius: 15px 15px 50% 50% / 15px 15px 66% 66%; font-size: 1.02rem; }
-      .lv-glasses small { display: inline; margin-left: 5px; font-size: .72rem; }
-      .lv-glasses button::before { top: 3px; height: 8px; }
-      .lv-glasses button:first-child::before { right: calc(100% + 3px); }
-      .lv-glasses button:last-child::before { left: calc(100% + 3px); }
-      .lv-bridge { width: 24px; height: 13px; margin-top: 8px; border-top-width: 5px; }
-      .lv-tabs button { padding: 11px 4px 8px; }
-      .lv-tools { padding: 10px 0 8px; gap: 2px 12px; }
+      .is-live .is-aa .lv-row > summary { grid-template-columns: 36px minmax(0, 1fr) auto; gap: 10px; padding: 7px 12px 7px 8px; }
+      .is-live .is-aa .lv-row.p1 > summary { padding-top: 9px; padding-bottom: 9px; }
+      .is-aa .lv-name { font-size: 1.02rem; line-height: 1.3; }
+      .is-aa .p1 .lv-name { font-size: 1.12rem; }
+      .is-aa .lv-aff { font-size: .78rem; line-height: 1.35; gap: 0 7px; }
+      .is-aa .lv-score > .lv-n { font-size: 1.5rem; }
+      .is-aa .p1 .lv-score > .lv-n { font-size: 1.85rem; line-height: 1; }
+      .is-aa .lv-row:not([open]) .lv-sq { display: none; }
+      .is-aa .lv-row:not([open]) .lv-ptxt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      .is-live .bd.aa { padding: 8px; gap: 5px; }
+      .is-live .bd.aa .bd-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; padding: 5px 8px; }
+      .is-live .bd.aa .k { justify-content: flex-start; gap: 5px; white-space: nowrap; }
+      .is-live .bd.aa .v { font-size: 1.12rem; line-height: 1.2; }
+      .is-live .bd.aa .s { grid-column: 1 / -1; font-size: .72rem; line-height: 1.35; gap: 0 7px; }
     }
+    @media (max-width: 739.9px) { .lv-tools { padding: 10px 0 8px; gap: 2px 12px; } }
 
     /* タブレット・パソコン：横幅を使い、種目ごとの得点まで1行に並べる */
     @media (min-width: 740px) {
       .lv-wrap { max-width: 1240px; padding: 0 24px; }
-      .lv-hero { padding: 26px 0; }
+      .lv-hero { padding: 20px 0; }
       .lv-hero .lv-wrap { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 32px; align-items: center; }
-      .lv-hero h1 { font-size: clamp(1.7rem, 3.2vw, 2.7rem); margin: 14px 0 4px; }
+      .lv-top { gap: 14px; }
+      .lv-top > .megane { width: 72px; height: 30px; }
+      .lv-mark { font-size: 2rem; }
+      .lv-mark small { font-size: .88rem; }
+      .lv-top .badge-demo { margin-left: 0; }
+      .lv-hero h1 { font-size: clamp(1.6rem, 2.8vw, 2.3rem); margin-top: 12px; }
+      .lv-meta { font-size: 1rem; }
       .lv-glasses { margin: 0; }
-      .lv-glasses button { width: clamp(124px, 14vw, 176px); height: clamp(76px, 8vw, 98px); }
-      .lv-glasses button:first-child::before { width: 26px; border-radius: 6px 0 0 6px; right: calc(100% + 5px); }
-      .lv-bridge { width: 34px; }
+      .lv-glasses button { width: clamp(140px, 15vw, 190px); height: 64px; border-width: 6px; border-radius: 18px 18px 50% 50% / 18px 18px 68% 68%; font-size: 1.2rem; }
+      .lv-glasses button::before { height: 8px; }
+      .lv-glasses button:first-child::before { width: 24px; border-radius: 5px 0 0 5px; right: calc(100% + 4px); }
+      .lv-glasses button:last-child::before { left: calc(100% + 4px); }
+      .lv-bridge { width: 34px; height: 16px; margin-top: 10px; border-top-width: 6px; }
       .lv-tabs { display: inline-grid; grid-template-columns: repeat(3, 150px); }
+      .lv-tabs button { min-height: 58px; font-size: 1.05rem; }
       .lv-events button { flex: 0 0 auto; padding: 6px 18px; font-size: .96rem; }
       .lv-tools { grid-template-columns: 320px 1fr auto; }
       .is-live .lv-tools input { grid-column: auto; }
       .lv-status { justify-content: flex-end; }
 
       .is-live .lv-row > summary, .lv-cols { display: grid; grid-template-columns: 42px minmax(0, 1fr) var(--cells,) var(--tw, 108px); gap: 4px; align-items: center; padding: 10px 14px; }
-      .lv-cols { background: #e6ecf4; color: var(--navy); font-size: .8rem; font-weight: 700; padding-top: 8px; padding-bottom: 8px; }
+      .lv-cols { background: var(--navy-100); color: var(--navy); font-size: .8rem; font-weight: 700; padding-top: 8px; padding-bottom: 8px; }
       .lv-cols > :first-child { text-align: center; white-space: nowrap; }
       .lv-cols > :nth-child(2), .lv-who { padding-left: 10px; }
       .lv-last { text-align: right; }
       .lv-cell { display: block; text-align: right; }
       .lv-row .lv-cell .lv-n { display: block; font-size: 1.12rem; font-weight: 600; line-height: 1.2; }
       .lv-cell small { display: block; font-size: .72rem; color: var(--navy-600); }
-      .p1 .lv-cell small { color: #c3d0e0; }
-      .lv-de, .lv-dots { display: none; }
+      .lv-de.parts, .lv-dots { display: none; }
       .lv-prog { white-space: nowrap; }
       .is-live .bd { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
-      .is-live .lv-row > summary:hover { background-color: #f3f6fa; }
-      .is-live .lv-row.p1 > summary:hover { background-color: var(--navy); }
+      .is-live .lv-row > summary:hover { background-color: var(--navy-50); }
+      .is-live .lv-row.p1 > summary:hover { background-color: #ff9a57; }
     }
     @media (min-width: 1000px) {
       .lv-list { --cw: 84px; --tw: 150px; }
@@ -405,6 +414,7 @@
       .lv-score > .lv-n { font-size: 1.95rem; }
       .p1 .lv-score > .lv-n { font-size: 2.5rem; }
     }
+    @media (min-width: 740px) and (max-height: 500px) { .lv-hero { padding: 9px 0; } .lv-mark { font-size: 1.5rem; } .lv-hero h1 { font-size: 1.3rem; margin-top: 6px; } .lv-glasses button { height: 48px; } .lv-tabs button { min-height: 46px; } }
     /* 会場の大型モニター・大きな画面 */
     @media (min-width: 1600px) {
       .lv-wrap { max-width: 1560px; }
@@ -418,11 +428,10 @@
       .lv-score > .lv-n { font-size: 2.4rem; }
       .p1 .lv-score > .lv-n { font-size: 3rem; }
     }
-    @media (prefers-reduced-motion: reduce) { .lv-glasses button { transition: none; } }
 
     /* ---------- 得点速報（7秒間のオーバーレイ） ---------- */
     #news { position: fixed; left: 0; right: 0; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 90; display: flex; justify-content: center; padding: 0 12px; pointer-events: none; }
-    .nw { position: relative; width: 100%; max-width: 620px; display: block; text-align: left; border: 0; border-top: 6px solid var(--orange); border-radius: 12px 12px 26px 26px; color: #fff; padding: 12px 18px 20px; box-shadow: 0 14px 40px rgba(9,20,40,.45); overflow: hidden; cursor: pointer; pointer-events: auto; animation: nw-in .35s cubic-bezier(.2,.8,.3,1); }
+    .nw { background: var(--navy); position: relative; width: 100%; max-width: 620px; display: block; text-align: left; border: 0; border-top: 6px solid var(--orange); border-radius: var(--radius); color: #fff; padding: 12px 18px 20px; box-shadow: 0 14px 40px rgba(9,20,40,.45); overflow: hidden; cursor: pointer; pointer-events: auto; animation: nw-in .35s cubic-bezier(.2,.8,.3,1); }
     .nw span { display: block; }
     .nw-head { display: flex !important; justify-content: space-between; align-items: baseline; gap: 12px; font-size: .84rem; color: #c3d0e0; }
     .nw-head b { color: var(--lens); font-size: .95rem; }
@@ -482,6 +491,10 @@
     table.pt th { background: #e2e8f0; font-weight: 800; }
     table.pt td.l { text-align: left; }
     table.pt td .s2 { display: block; font-size: .58rem; color: #475569; }
+    /* 個人総合：内訳まで1マスに収めるため、幅の狭い数字にする */
+    table.pt.aa td.num { font-family: "Barlow Semi Condensed", "Arial Narrow", "Noto Sans JP", "Yu Gothic UI", sans-serif; }
+    table.pt.aa td b { font-size: .74rem; }
+    table.pt.aa td .s2 { font-size: .6rem; line-height: 1.35; }
     table.pt tr { break-inside: avoid; page-break-inside: avoid; }
     table.pt thead { display: table-header-group; }
     table.pt td.tot { font-weight: 800; }
@@ -499,12 +512,18 @@
   </style>
 </head>
 <body>
+  <!-- メガネマーク（上部・ロゴで共用） -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="megane" viewBox="0 0 48 20">
+    <path class="tint" d="M5.500 3h13A2.500 2.500 0 0 1 21 5.500V8A9 9 0 0 1 3 8V5.500A2.500 2.500 0 0 1 5.500 3zM29.500 3h13A2.500 2.500 0 0 1 45 5.500V8A9 9 0 0 1 27 8V5.500A2.500 2.500 0 0 1 29.500 3z"/>
+    <path d="M21 7q3-3 6 0M3 6H1.200M45 6h1.800"/>
+    <path class="glint" d="M7.500 11.500l5-5M31.500 11.500l5-5"/>
+  </symbol></svg>
   <header class="app-header no-print">
     <div class="hdr-inner">
       <div class="brand">
-        <div class="logo">SGL</div>
+        <div class="logo"><svg class="megane" viewBox="0 0 48 20" aria-hidden="true"><use href="#megane"/></svg></div>
         <div class="brand-text">
-          <div class="brand-title">SABAE Gymnastics Live</div>
+          <div class="brand-title">SORA</div>
           <div class="brand-sub" id="hdr-comp">読み込み中…</div>
         </div>
         <span class="badge-demo hidden" id="demo-badge">デモモード</span>
