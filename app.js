@@ -12,6 +12,10 @@
   var TOUR = HOSTED ? String(params.get('t') || '') : '';
   var TOURS = window.GSP_TOURNAMENTS || {};
   var TOUR_OK = !TOUR || Object.prototype.hasOwnProperty.call(TOURS, TOUR);
+  // 過去の大会（保存した結果）：?r=ID で開いたとき、GAS から渡されたとき、または予備のHTMLファイル。最終結果だけを出す
+  var PAST_DATA = window.GSP_ARCHIVE_DATA || null;
+  var PAST_ID = window.GSP_ARCHIVE_ID || params.get('r') || '';
+  var PAST = !!(PAST_DATA || window.GSP_ARCHIVE_ID || params.has('r'));
   var LS = {
     api: 'gsp_api_url',
     auth: 'gsp_auth_v1',
@@ -36,9 +40,10 @@
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
-  function lsGet(k, def) { try { var v = localStorage.getItem(k); return v === null ? def : JSON.parse(v); } catch (e) { return def; } }
-  function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 容量超過等 */ } }
-  function lsDel(k) { try { localStorage.removeItem(k); } catch (e) { /* noop */ } }
+  // 過去の大会では端末の記憶を読み書きしない（今の速報で見ていたタブや検索を変えないため）
+  function lsGet(k, def) { if (PAST) return def; try { var v = localStorage.getItem(k); return v === null ? def : JSON.parse(v); } catch (e) { return def; } }
+  function lsSet(k, v) { if (PAST) return; try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 容量超過等 */ } }
+  function lsDel(k) { if (PAST) return; try { localStorage.removeItem(k); } catch (e) { /* noop */ } }
   function uuid() {
     if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
     return 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
@@ -88,7 +93,7 @@
     if (FROM_GAS || HOSTED) return window.GSP_DEFAULT_API_URL || '';
     return lsGet(LS.api, '') || window.GSP_DEFAULT_API_URL || '';
   }
-  function isDemo() { return !apiUrl(); }
+  function isDemo() { return !PAST && !apiUrl(); }
 
   function fetchJson(url, opt, timeoutMs) {
     var ctrl = window.AbortController ? new AbortController() : null;
@@ -323,6 +328,7 @@
   function hashParams() { return new URLSearchParams(location.hash.replace(/^#/, '')); }
   /** 権限を決める。外部公開では鍵を GAS に確認してもらう */
   function resolveRole() {
+    if (PAST) return Promise.resolve('public');
     if (FROM_GAS) return Promise.resolve(window.GSP_ROLE === 'staff' || window.GSP_ROLE === 'admin' ? window.GSP_ROLE : 'public');
     if (!HOSTED) return Promise.resolve('dev');
     var k = hashParams().get('k');
@@ -411,6 +417,7 @@
     }
 
     function refresh(manual) {
+      if (PAST) return loadPast();
       if (inFlight) return Promise.resolve();
       inFlight = true; waiting = false; lastTry = Date.now();
       renderStatus();
@@ -441,6 +448,34 @@
         renderStatus();
       });
     }
+    /** 過去の大会：保存した結果を1回だけ読み込む（自動更新・新着の表示はしない） */
+    var past = null;      // 読み込んだ結果
+    function loadPast() {
+      if (inFlight || past) return Promise.resolve();
+      inFlight = true;
+      $('#live-body', root).innerHTML = '<div class="empty">読み込み中</div>';
+      return (PAST_DATA ? Promise.resolve({ ok: true, archive: PAST_DATA }) : Api.get({ action: 'archive', r: PAST_ID })).then(function (r) {
+        if (!r.ok) { pastError(r.code ? r.error : '', !r.code); return; }
+        if (!r.archive || r.archive.format !== 1) { pastError('この結果を表示できません。ページを読み込み直してください', false); return; }
+        past = r.archive;
+        pastTools(true);
+        version = 'past';
+        Object.keys(past.data).forEach(function (k) { store[k] = past.data[k]; storeVer[k] = version; });
+        applyMeta(past.data.meta);
+        renderBody();
+      }).catch(function (e) { console.error(e); pastError('', true); }).then(function () { inFlight = false; renderStatus(); });
+    }
+    function pastTools(on) {
+      ['.lv-bar', '.lv-tools', '#live-gender'].forEach(function (s) { $(s, root).classList.toggle('hidden', !on); });
+    }
+    function pastError(msg, retry) {
+      pastTools(false);
+      $('#lv-comp', root).textContent = '過去の大会';
+      $('#hdr-comp').textContent = '';
+      $('#live-body', root).innerHTML = '<div class="empty">' + esc(msg || '読み込めませんでした') + (retry ? '<br><button class="lv-refresh" id="past-retry">もう一度読み込む</button>' : '') + '</div>';
+      if (retry) $('#past-retry', root).onclick = loadPast;   // GAS の画面では読み込み直し（reload）が使えない
+    }
+
     /** 「今すぐ更新」：前回の通信から15秒たつまでは通信せず、残り時間を知らせる */
     function manualRefresh() {
       if (inFlight || waiting) return;
@@ -475,6 +510,11 @@
     function renderStatus() {
       var el = $('#live-status', root);
       if (!el) return;
+      if (PAST) {
+        var at = past && new Date(past.savedAt);
+        el.innerHTML = past ? '<b>最終結果</b><span class="lv-sub">' + at.getFullYear() + '年' + (at.getMonth() + 1) + '月' + at.getDate() + '日 保存</span>' : '';
+        return;
+      }
       var sec = nextAt ? Math.max(0, Math.round((nextAt - Date.now()) / 1000)) : null;
       var dot = lastErr ? 'err' : document.hidden || (!nextAt && !waiting) ? 'paused' : '';
       el.innerHTML = '<span class="dot ' + dot + '"></span>' +
@@ -525,20 +565,20 @@
         '  <div class="lv-tools no-print">' +
         '    <input type="search" id="live-q" placeholder="氏名・所属・ゼッケンで探す" aria-label="氏名・所属・ゼッケンで探す">' +
         '    <div class="lv-status" id="live-status"></div>' +
-        '    <button class="lv-refresh" id="live-refresh">今すぐ更新</button>' +
+        (PAST ? '' : '    <button class="lv-refresh" id="live-refresh">今すぐ更新</button>') +
         '  </div>' +
         '  <div id="live-body" class="lv-list"><div class="empty">読み込み中</div></div>' +
         '</div>';
       $('#live-q', el).value = view.q || '';
-      $('#live-refresh', el).onclick = manualRefresh;
+      if (!PAST) $('#live-refresh', el).onclick = manualRefresh;
       $('#live-tab', el).onclick = function (e) { var v = e.target.dataset.v; if (v) { view.tab = v; saveView(); syncControls(); ensureData(); } };
       $('#live-gender', el).onclick = function (e) { var b = e.target.closest('button'), v = b && !b.disabled && b.dataset.v; if (v && v !== view.gender) { view.gender = v; view.event = ''; saveView(); syncControls(); ensureData(); } };
       $('#live-events', el).onclick = function (e) { var v = e.target.dataset.v; if (v) { view.event = v; saveView(); syncControls(); ensureData(); } };
       var qt;
       $('#live-q', el).oninput = function (e) { clearTimeout(qt); qt = setTimeout(function () { view.q = e.target.value; saveView(); renderBody(); }, 200); };
-      document.addEventListener('visibilitychange', onVis);
+      if (!PAST) document.addEventListener('visibilitychange', onVis);
       if (PHONE.addEventListener) PHONE.addEventListener('change', onPhone);   // 向きを変えたら桁数を合わせ直す
-      tick = setInterval(renderStatus, 1000);
+      if (!PAST) tick = setInterval(renderStatus, 1000);
       head();
       syncControls();
       refresh(false);
@@ -1748,17 +1788,22 @@
     $('#app').innerHTML = '<div class="empty">この大会のURLが見つかりません。配布されたURLかQRコードから開き直してください。</div>';
     return;
   }
+  if (PAST) {   // 検索サイトに載りにくくする
+    var robots = document.createElement('meta');
+    robots.name = 'robots'; robots.content = 'noindex';
+    document.head.appendChild(robots);
+  }
   if (isDemo()) $('#demo-badge').classList.remove('hidden');
   if (HOSTED) window.addEventListener('hashchange', function () { location.reload(); });
   Promise.all([
     resolveRole(),
     // 観客用は速報の取得に大会情報も含まれるので、ここでは取りに行かない（開いたときの通信を1回にする）
-    (HOSTED && !hashParams().get('k')) || (FROM_GAS && window.GSP_ROLE === 'public') ? null
+    PAST || (HOSTED && !hashParams().get('k')) || (FROM_GAS && window.GSP_ROLE === 'public') ? null
       : loadMeta(4).catch(function (e) { $('#hdr-comp').textContent = '接続エラー：' + e.message; })
   ]).then(function (r) {
     setRole(r[0]);
     var want = params.get('mode') || (HOSTED && hashParams().get('mode')) || window.GSP_INITIAL_MODE || ALLOWED[0];
-    if (ROLE === 'dev' && !params.get('mode')) want = 'live';
-    setMode(want, !!params.get('api') || !params.get('mode'));
+    if (PAST || (ROLE === 'dev' && !params.get('mode'))) want = 'live';
+    setMode(want, !PAST && (!!params.get('api') || !params.get('mode')));
   });
 })();
