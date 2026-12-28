@@ -462,6 +462,7 @@
         version = 'past';
         Object.keys(past.data).forEach(function (k) { store[k] = past.data[k]; storeVer[k] = version; });
         applyMeta(past.data.meta);
+        if (scoreOnly()) ['placeholder', 'aria-label'].forEach(function (a) { $('#live-q', root).setAttribute(a, '氏名・所属で探す'); });
         renderBody();
       }).catch(function (e) { console.error(e); pastError('', true); }).then(function () { inFlight = false; renderStatus(); });
     }
@@ -611,8 +612,11 @@
       return [x.name, x.aff, x.bib, x.team].join(' ').toLowerCase().indexOf(q) >= 0;
     }
 
+    /** 得点だけの過去大会（D・E・ゼッケンの記録がない） */
+    function scoreOnly() { return !!(state.meta && state.meta.scoreOnly); }
+    function scoreOnlyNote() { return scoreOnly() ? '<p class="lv-rule">この大会ではDスコア等の詳細を表示しません</p>' : ''; }
     function none(msg) {
-      return '<div class="empty">' + ((view.q || '').trim() ? '「' + esc(view.q.trim()) + '」は見つかりません。氏名・所属・ゼッケンの一部で探せます' : msg) + '</div>';
+      return '<div class="empty">' + ((view.q || '').trim() ? '「' + esc(view.q.trim()) + '」は見つかりません。氏名・所属' + (scoreOnly() ? '' : '・ゼッケン') + 'の一部で探せます' : msg) + '</div>';
     }
     /** 1行＝順位・名前・得点。押すと内訳が開く。cells＝幅の広い画面だけに出す列 [[値, 添え字]…] */
     function row(rank, name, bib, sub, score, scoreSub, detail, cells) {
@@ -647,14 +651,14 @@
         var aa = (store['aa_' + g] || []).filter(match);
         if (!aa.length) { body.innerHTML = none('まだ選手がいません。名簿が登録されると、ここに順位が出ます'); return; }
         names = evs.map(evName);
-        html = cols('選手', names, '合計') + aa.map(function (a) {
-          ids.push(a.bib);
+        html = scoreOnlyNote() + cols('選手', names, '合計') + aa.map(function (a) {
+          ids.push(a.bib || a.name);
           return row(a.rank, a.name, a.bib, span(a.aff) + (a.group || a.squad ? '<span class="lv-sq">' + esc([a.group, a.squad].filter(Boolean).join(' ')) + '</span>' : ''), f(a.total, dg), prog(a.done, a.of),
             '<div class="bd aa">' + evs.map(function (c) {
               var s = a.ev[c];
               return '<div class="bd-item"><div class="k"><span>' + esc(evName(c)) + '</span><span>' + (s && s.r ? s.r + '位' : '') + '</span></div>' +
                 '<div class="v">' + (!s ? '-' : s.st === 'DNS' ? '棄権' : f(s.t, dg)) + '</div>' +
-                (s && s.st !== 'DNS' ? '<div class="s parts">' + part('D', f1(s.d)) + part('E', f(s.e, dg)) + (s.nd ? part('ND', f1(s.nd)) : '') + (s.sb ? part('SB', f1(s.sb)) : '') + (s.hb ? part('加点', f1(s.hb)) : '') + '</div>' : '') +
+                (s && s.st !== 'DNS' && !scoreOnly() ? '<div class="s parts">' + part('D', f1(s.d)) + part('E', f(s.e, dg)) + (s.nd ? part('ND', f1(s.nd)) : '') + (s.sb ? part('SB', f1(s.sb)) : '') + (s.hb ? part('加点', f1(s.hb)) : '') + '</div>' : '') +
                 '</div>';
             }).join('') + '</div>',
             evs.map(function (c) { var s = a.ev[c]; return !s ? ['-'] : s.st === 'DNS' ? ['棄権'] : [f(s.t, dg), s.r ? s.r + '位' : '']; }));
@@ -664,19 +668,19 @@
         var list = (store['ev_' + code] || []).filter(match);
         if (!list.length) { body.innerHTML = none(esc(evName(code)) + 'の得点はまだありません。最初の得点が入ると、ここに順位が出ます'); return; }
         var hasHb = list.some(function (r) { return r.hb !== null && r.hb !== undefined; });
-        names = ['D', 'E', 'ND', 'SB'].concat(hasHb ? ['高校加点'] : []);
-        html = cols('選手', names, '決定点') + list.map(function (r) {
-          var dns = r.st === 'DNS';
-          ids.push(r.bib);
-          return row(r.rank, r.name, r.bib, span(r.aff), dns ? '棄権' : f(r.t, dg), dns ? '' : '<span class="lv-de parts">' + part('D', f1(r.d)) + part('E', f(r.e, dg)) + '</span>',
-            dns ? '' : '<div class="bd">' +
+        names = scoreOnly() ? [] : ['D', 'E', 'ND', 'SB'].concat(hasHb ? ['高校加点'] : []);
+        html = scoreOnlyNote() + cols('選手', names, '決定点') + list.map(function (r) {
+          var dns = r.st === 'DNS', plain = dns || scoreOnly();
+          ids.push(r.bib || r.name);
+          return row(r.rank, r.name, r.bib, span(r.aff), dns ? '棄権' : f(r.t, dg), plain ? '' : '<span class="lv-de parts">' + part('D', f1(r.d)) + part('E', f(r.e, dg)) + '</span>',
+            plain ? '' : '<div class="bd">' +
               bdi('D（難度）', f1(r.d), r.hb !== null && r.hb !== undefined && r.d !== r.d0 ? part('元D', f1(r.d0)) : '') +
               bdi('E（出来栄え）', f(r.e, dg)) +
               bdi('ND（減点）', r.nd ? '-' + f1(r.nd) : '-') +
               bdi('SB（着地加点）', r.sb ? '+' + f1(r.sb) : '-') +
               (r.hb !== null && r.hb !== undefined ? bdi('高校加点', r.hb ? '+' + f1(r.hb) : '-') : '') +
               '</div>',
-            dns ? names.map(function () { return ['-']; }) : [[f1(r.d)], [f(r.e, dg)], [r.nd ? '-' + f1(r.nd) : '-'], [r.sb ? '+' + f1(r.sb) : '-']].concat(hasHb ? [[r.hb ? '+' + f1(r.hb) : '-']] : []));
+            plain ? names.map(function () { return ['-']; }) : [[f1(r.d)], [f(r.e, dg)], [r.nd ? '-' + f1(r.nd) : '-'], [r.sb ? '+' + f1(r.sb) : '-']].concat(hasHb ? [[r.hb ? '+' + f1(r.hb) : '-']] : []));
         }).join('');
       } else {
         var teams = (store['team_' + g] || []).filter(function (t) {
