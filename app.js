@@ -512,8 +512,7 @@
       var el = $('#live-status', root);
       if (!el) return;
       if (PAST) {
-        var at = past && new Date(past.savedAt);
-        el.innerHTML = past ? '<b>最終結果</b><span class="lv-sub">' + at.getFullYear() + '年' + (at.getMonth() + 1) + '月' + at.getDate() + '日 保存</span>' : '';
+        el.innerHTML = past ? '<b>最終結果</b><span class="lv-sub">' + esc(fmtDay(past.data.meta.compDate)) + '</span>' : '';
         return;
       }
       var sec = nextAt ? Math.max(0, Math.round((nextAt - Date.now()) / 1000)) : null;
