@@ -551,7 +551,7 @@
       root = el;
       el.innerHTML =
         '<section class="lv-hero no-print"><div class="lv-wrap"><div>' +
-        '  <div class="lv-top"><svg class="sora-mark" viewBox="0 0 220 100" aria-hidden="true"><use href="#sora-mark"/></svg><span class="lv-mark"><svg class="sora-word" viewBox="0 0 395 100" role="img" aria-label="SORA"><use href="#sora-word"/></svg><small>Sabae Online Results App</small></span>' + (isDemo() ? '<span class="badge-demo">デモ</span>' : '') + '</div>' +
+        '  <div class="lv-top"><a class="sora-home" href="https://sites.google.com/view/sora-sabae" target="_blank" rel="noopener"><svg class="sora-mark" viewBox="0 0 220 100" aria-hidden="true"><use href="#sora-mark"/></svg><span class="lv-mark"><svg class="sora-word" viewBox="0 0 395 100" role="img" aria-label="SORA"><use href="#sora-word"/></svg><small>Sabae Online Results App</small></span></a>' + (isDemo() ? '<span class="badge-demo">デモ</span>' : '') + '</div>' +
         '  <h1 id="lv-comp">体操競技大会</h1><p class="lv-meta" id="lv-meta"></p></div>' +
         '  <div class="lv-glasses" id="live-gender" role="group" aria-label="男子・女子の切り替え">' +
         '    <button data-v="M">男子<small></small></button><span class="lv-bridge" aria-hidden="true"></span><button data-v="F">女子<small></small></button>' +
