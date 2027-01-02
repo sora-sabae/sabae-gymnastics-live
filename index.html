@@ -180,7 +180,7 @@
     .bd-item .k { font-size: .72rem; font-weight: 700; color: var(--navy-600); display: flex; justify-content: space-between; gap: 4px; }
     .bd-item .v { font-family: var(--mono); font-weight: 800; font-size: 1rem; }
     .bd-item .s { font-family: var(--mono); font-size: .7rem; color: var(--navy-600); }
-    .bd-item.adopted { background: var(--orange-50); outline: 1.5px solid #fdba74; }
+    .bd-item.adopted { background: var(--orange-50); outline: 1.5px solid #ffbe88; }
     .tag { display: inline-block; font-size: .68rem; font-weight: 800; border-radius: 6px; padding: 1px 6px; background: var(--navy-50); color: var(--navy-600); }
     .tag.orange { background: var(--lens); color: var(--navy); }
     .tag.ok { background: #dcfce7; color: var(--ok); }
@@ -193,7 +193,7 @@
     .bib { font-family: var(--mono); font-weight: 800; background: var(--navy); color: #fff; border-radius: 10px; padding: 6px 0; text-align: center; }
     .score-form .num-in { font-family: var(--mono); font-size: 20px; font-weight: 700; text-align: center; }
     .preview { background: var(--deep); color: #fff; border-radius: 12px; padding: 12px; }
-    .preview .tot { font-family: var(--mono); font-size: 2rem; font-weight: 800; color: #fdba74; text-align: right; }
+    .preview .tot { font-family: var(--mono); font-size: 2rem; font-weight: 800; color: #ffbe88; text-align: right; }
     .preview .line { display: flex; justify-content: space-between; gap: 6px; font-size: .85rem; }
     .preview .line .num { font-weight: 700; }
     .warnbox { background: #fef3c7; color: #78350f; border-radius: 10px; padding: 8px 10px; font-size: .82rem; }
@@ -238,11 +238,11 @@
     .in-emode > span { flex: 0 0 auto; }
     input.cell::placeholder { color: #94a3b8; font-weight: 500; font-size: .8em; }
     .in-emode .seg { flex: 0 1 280px; }
-    .in-grid td.c-e .src { font-size: .68rem; line-height: 1.2; color: #64748b; }
+    .in-grid td.c-e .src { font-size: .68rem; line-height: 1.2; color: #4a5f7a; }
     .in-hint { padding: 8px 12px; border-top: 1px solid var(--line); }
     .in-bar { position: sticky; bottom: 8px; z-index: 5; display: flex; align-items: center; gap: 12px; background: var(--deep); color: #fff; border-radius: 12px; padding: 10px 12px; box-shadow: 0 6px 20px rgba(15,35,66,.3); }
     .in-detail { flex: 1; min-width: 0; font-size: .88rem; }
-    .in-detail .tot { color: #fdba74; font-size: 1.15rem; }
+    .in-detail .tot { color: #ffbe88; font-size: 1.15rem; }
     .in-detail .w { color: #fde68a; font-size: .8rem; margin-top: 2px; }
     .in-detail .muted2 { opacity: .7; }
     .in-bar .btn { flex: 0 0 auto; }
@@ -496,14 +496,14 @@
     .ph { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; border-bottom: 3px solid var(--navy); padding-bottom: 6px; margin-bottom: 8px; }
     .ph .sora-logo { flex: 0 0 auto; width: 118px; height: 18px; margin-top: 4px; color: var(--navy); }
     .ph .t { font-size: 1.15rem; font-weight: 800; color: var(--navy); }
-    .ph .m { font-size: .72rem; color: #334155; display: flex; flex-wrap: wrap; gap: 2px 12px; }
+    .ph .m { font-size: .72rem; color: #4a5f7a; display: flex; flex-wrap: wrap; gap: 2px 12px; }
     .pblock { margin-bottom: 14px; }   /* 区分ごとに改ページせず、続けて出す */
     .pblock h3 { font-size: .92rem; margin: 10px 0 4px; padding: 4px 8px; background: var(--navy); color: #fff; border-left: 6px solid var(--orange); break-after: avoid; }
     table.pt { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: .66rem; }
-    table.pt th, table.pt td { border: 1px solid #cbd5e1; padding: 2px 3px; text-align: center; vertical-align: middle; overflow: hidden; }
-    table.pt th { background: #e2e8f0; font-weight: 800; }
+    table.pt th, table.pt td { border: 1px solid #c3d0e0; padding: 2px 3px; text-align: center; vertical-align: middle; overflow: hidden; }
+    table.pt th { background: #dde5ef; font-weight: 800; }
     table.pt td.l { text-align: left; }
-    table.pt td .s2 { display: block; font-size: .58rem; color: #475569; }
+    table.pt td .s2 { display: block; font-size: .58rem; color: #4a5f7a; }
     /* 個人総合：内訳まで1マスに収めるため、幅の狭い数字にする */
     table.pt.aa td.num { font-family: "Barlow Semi Condensed", "Arial Narrow", "Noto Sans JP", "Yu Gothic UI", sans-serif; }
     table.pt.aa td b { font-size: .74rem; }
@@ -512,8 +512,8 @@
     table.pt thead { display: table-header-group; }
     table.pt tbody tr:first-child { break-before: avoid; }   /* 見出しだけがページの下に残らないように */
     table.pt td.tot { font-weight: 800; }
-    table.pt tr.adopted td { background: #fff7ed; }
-    .team-blk { border: 1px solid #cbd5e1; margin-bottom: 6px; break-inside: avoid; page-break-inside: avoid; }
+    table.pt tr.adopted td { background: #fff4ea; }
+    .team-blk { border: 1px solid #c3d0e0; margin-bottom: 6px; break-inside: avoid; page-break-inside: avoid; }
 
     @media print {
       body { background: #fff !important; color: #000; -webkit-print-color-adjust: exact; print-color-adjust: exact; }

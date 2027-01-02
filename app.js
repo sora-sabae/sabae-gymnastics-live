@@ -1368,7 +1368,7 @@
                   return '<td class="num"><b>' + f(s.t, dg) + '</b>' + (s.r ? ' (' + s.r + ')' : '') +
                     '<span class="s2">' + [part('D', dec1(rawD(s))), part('E', f(s.e, dg)), part('ND', dec1(s.nd)), part('SB', dec1(s.sb))].concat(m.rule === 'HS' ? [part('加点', dec1(s.hb))] : []).join(' ') + '</span></td>';
                 }).join('') + '<td class="num tot">' + f(a.total, dg) + '</td></tr>';
-            }).join('') + '</tbody></table><div class="small" style="font-size:.6rem;color:#475569;margin-top:2px">各種目：決定点（種目順位）と内訳' + (m.rule === 'HS' ? '。D は高校加点を含まない値' : '') + '</div></div>');
+            }).join('') + '</tbody></table><div class="small" style="font-size:.6rem;color:#4a5f7a;margin-top:2px">各種目：決定点（種目順位）と内訳' + (m.rule === 'HS' ? '。D は高校加点を含まない値' : '') + '</div></div>');
         }
         if (opts.ev) {
           evs.filter(function (c) { return opts.events.indexOf(c) >= 0; }).forEach(function (c) {
@@ -1403,7 +1403,7 @@
                   if (!e) return '<td>-</td>';
                   return '<td class="num"><b>' + f(e.t, dg) + '</b><span class="s2">' + e.adopted.map(function (x) { return esc(x.name.split(' ')[0]) + ' ' + f(x.t, dg); }).join('<br>') + '</span></td>';
                 }).join('') + '<td class="num tot">' + f(t.total, dg) + '</td></tr>';
-            }).join('') + '</tbody></table><div class="small" style="font-size:.6rem;color:#475569;margin-top:2px">各列下段：採用メンバー（BEST ' + m.teamBestN + '）と得点</div></div>');
+            }).join('') + '</tbody></table><div class="small" style="font-size:.6rem;color:#4a5f7a;margin-top:2px">各列下段：採用メンバー（BEST ' + m.teamBestN + '）と得点</div></div>');
         }
       });
       var now = new Date();
