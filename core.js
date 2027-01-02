@@ -290,7 +290,7 @@ var GymCore = (function () {
   function buildAggregates(cfgIn, athletes, scores) {
     var cfg = normalizeConfig(cfgIn);
     var out = {};
-    var byBib = {};
+    var byBib = {}, recs = [];   // 同じゼッケンの選手が2人いても、どちらも速報に残す（得点は名簿で先の選手に付ける）
     var groups = {};
     var roster = [];
     athletes.forEach(function (a) {
@@ -300,7 +300,8 @@ var GymCore = (function () {
         bib: String(a.bib).trim(), name: String(a.name || ''), aff: String(a.affiliation || ''),
         gender: g, team: isTeamEntry(a.team_entry) ? teamKey(a.affiliation) : '', group: String(a.group || '').trim(), squad: String(a.squad || '').trim(), scores: {}
       };
-      byBib[rec.bib] = rec;
+      if (!byBib[rec.bib]) byBib[rec.bib] = rec;
+      recs.push(rec);
       roster.push({ bib: rec.bib, name: rec.name, aff: rec.aff, gender: g, team: rec.team, group: rec.group, squad: rec.squad });
       if (rec.group) {
         groups[rec.group] = groups[rec.group] || { M: 0, F: 0, squads: {} };
@@ -328,7 +329,7 @@ var GymCore = (function () {
 
     ['M', 'F'].forEach(function (g) {
       var evs = activeEvents(cfg, g);
-      var list = roster.filter(function (r) { return r.gender === g; }).map(function (r) { return byBib[r.bib]; });
+      var list = recs.filter(function (r) { return r.gender === g; });
 
       // ---- 個人総合
       var aa = list.map(function (a) {

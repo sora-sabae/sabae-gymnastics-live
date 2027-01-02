@@ -43,6 +43,10 @@
   // 過去の大会では端末の記憶を読み書きしない（今の速報で見ていたタブや検索を変えないため）
   function lsGet(k, def) { if (PAST) return def; try { var v = localStorage.getItem(k); return v === null ? def : JSON.parse(v); } catch (e) { return def; } }
   function lsSet(k, v) { if (PAST) return; try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 容量超過等 */ } }
+  // 管理画面のログイン（タブを閉じるまで）。保存機能を止めている端末でも、画面が出なくならないようにする
+  function ssGet(k) { try { return sessionStorage.getItem(k) || ''; } catch (e) { return ''; } }
+  function ssSet(k, v) { try { sessionStorage.setItem(k, v); } catch (e) { /* noop */ } }
+  function ssDel(k) { try { sessionStorage.removeItem(k); } catch (e) { /* noop */ } }
   function lsDel(k) { if (PAST) return; try { localStorage.removeItem(k); } catch (e) { /* noop */ } }
   function uuid() {
     if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
@@ -363,7 +367,10 @@
     $$('#nav button').forEach(function (b) { b.classList.toggle('active', b.dataset.mode === m); });
     if (cleanup) { cleanup(); cleanup = null; }
     window.scrollTo(0, 0);
-    ({ live: Live, input: Input, print: Print, admin: Admin })[m].mount($('#app'));
+    // 画面ごとに新しい入れ物を使う。前の画面あての通信が遅れて届いても、いまの画面を書き換えない
+    var old = $('#app'), el = old.cloneNode(false);
+    old.replaceWith(el);
+    ({ live: Live, input: Input, print: Print, admin: Admin })[m].mount(el);
   }
 
   function applyMeta(meta) {
@@ -434,14 +441,16 @@
         applyMeta(meta);
         version = meta.version;
         Object.keys(r.data).forEach(function (k) { store[k] = r.data[k]; storeVer[k] = version; });
+        if (state.mode !== 'live') return;   // 読み込み中に別の画面へ移った
         if (hasView()) renderBody();
         var shown = News.receive(r.data.recent, gap);
         if (manual && !shown) toast('最新の速報に更新しました', 'ok', 1600);
       }).catch(function (e) {
         lastErr = e.message; fails++;
-        if (manual) toast('更新失敗: ' + e.message, 'err');
+        if (manual && state.mode === 'live') toast('更新失敗: ' + e.message, 'err');
       }).then(function () {
         inFlight = false;
+        if (state.mode !== 'live') return;   // 別の画面にいる間は自動更新を続けない（戻ったときに取り直す）
         // 取得中に男女・種目を切り替えていたら、続けてその分を取りに行く
         if (!lastErr && $('#live-body', root) && !hasView()) return refresh(false);
         schedule();
@@ -1424,13 +1433,13 @@
   // 管理（設定・CSV取込・パスコード・メンテナンス）
   // ==================================================================
   var Admin = (function () {
-    var root, pass = sessionStorage.getItem(LS.admin) || '', info = null, preview = null;
+    var root, pass = ssGet(LS.admin), info = null, preview = null;
 
     function mount(el) {
       root = el;
       if (!pass) return renderLogin();
       Api.post({ action: 'adminGetConfig', adminPass: pass }).then(function (r) {
-        if (!r.ok) { pass = ''; sessionStorage.removeItem(LS.admin); return renderLogin(r.error); }
+        if (!r.ok) { pass = ''; ssDel(LS.admin); return renderLogin(r.error); }
         info = r;
         render();
       }).catch(function (e) { renderLogin(e.message); });
@@ -1451,7 +1460,7 @@
         var v = $('#a-api', root).value.trim();
         if (v && !/^https:\/\//.test(v)) return toast('https:// から始まるURLを入力してください', 'err');
         if (v) lsSet(LS.api, v); else lsDel(LS.api);
-        sessionStorage.removeItem(LS.admin); pass = '';
+        ssDel(LS.admin); pass = '';
         toast('保存しました。再読み込みします', 'ok');
         setTimeout(function () { location.reload(); }, 600);
       };
@@ -1476,7 +1485,7 @@
         var p = $('#a-pass', root).value;
         Api.post({ action: 'adminLogin', adminPass: p }).then(function (r) {
           if (!r.ok) return renderLogin(r.error);
-          pass = p; sessionStorage.setItem(LS.admin, p); mount(root);
+          pass = p; ssSet(LS.admin, p); mount(root);
         }).catch(function (e) { renderLogin(e.message); });
       };
       $('#a-pass', root).onkeydown = function (e) { if (e.key === 'Enter') $('#a-login', root).click(); };
@@ -1495,7 +1504,8 @@
       };
       root.innerHTML =
         '<div class="card"><div class="row" style="justify-content:space-between"><div><b>管理メニュー</b><div class="small muted">登録選手 ' + info.rosterCount + '名 ・ 班 ' + info.groups.length + '</div></div>' +
-        '<button class="btn sm ghost" id="a-logout">ログアウト</button></div></div>' +
+        '<button class="btn sm ghost" id="a-logout">ログアウト</button></div>' +
+        ((info.warnings || []).length ? '<div class="warnbox" style="margin-top:10px"><b>確認してください</b><br>' + info.warnings.slice(0, 20).map(esc).join('<br>') + '</div>' : '') + '</div>' +
 
         // ---- 大会設定
         '<details class="card" open><summary>大会・ルール設定</summary><div class="stack">' +
@@ -1546,7 +1556,7 @@
         '</div></details>' + urlCard() + connCard();
 
       bindConn();
-      $('#a-logout', root).onclick = function () { pass = ''; sessionStorage.removeItem(LS.admin); renderLogin(); };
+      $('#a-logout', root).onclick = function () { pass = ''; ssDel(LS.admin); renderLogin(); };
       $('#c-save', root).onclick = saveConfig;
       $('#csv-tpl', root).onclick = downloadTemplate;
       $('#csv-file', root).onchange = function (e) { if (e.target.files[0]) readCsv(e.target.files[0]); };
@@ -1561,7 +1571,7 @@
       };
       var wp = $('#m-wipe', root); if (wp) wp.onclick = function () {
         if (!confirm('デモデータ（設定・名簿・得点）を全て消去します')) return;
-        Demo.post({ action: 'demoWipe' }).then(function () { pass = ''; sessionStorage.removeItem(LS.admin); location.reload(); });
+        Demo.post({ action: 'demoWipe' }).then(function () { pass = ''; ssDel(LS.admin); location.reload(); });
       };
       $('#m-reset', root).onclick = function () {
         var t = prompt('全スコアを消去します（元に戻せません）。実行するには RESET と入力してください。');
@@ -1638,7 +1648,7 @@
       if (np) { if (np.length < 4) return toast('パスワードは4文字以上', 'err'); cfg.adminPass = np; }
       var btn = $('#c-save', root); btn.disabled = true;
       adminAction({ action: 'adminSaveConfig', config: cfg }, '設定を保存しました').then(function () {
-        if (np) { pass = np; sessionStorage.setItem(LS.admin, np); }
+        if (np) { pass = np; ssSet(LS.admin, np); }
         info.config = Object.assign(info.config, cfg);
       }).catch(function () { /* toast済 */ }).then(function () { btn.disabled = false; });
     }
